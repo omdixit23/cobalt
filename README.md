@@ -16,6 +16,7 @@
 
 <p align="center">
   <a href="https://github.com/omdixit23/cobalt/releases/latest/download/cobalt.exe"><b>Download cobalt.exe</b></a> ·
+  <a href="https://cobalt.omdixit.workers.dev">Website</a> ·
   <a href="DOCS.md">Read the docs</a> ·
   <a href="examples">See the examples</a>
 </p>
