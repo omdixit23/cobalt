@@ -1,9 +1,83 @@
 <p align="center"><img src="assets/logo.png" width="120" alt="Cobalt logo"></p>
 
-# Cobalt
+<h1 align="center">Cobalt</h1>
 
-A small programming language for building real apps, with its own look. Every program with a `window` block opens as its own app window, with layouts, charts, animations, dialogs, tabs, games and saved data built in. Plus a few superpowers: **live values**, **time travel**, **pipes**, **match** and **watchers**.
-Cobalt files end in `.cbt`.
+<p align="center">
+  <b>A small programming language for building real apps.</b><br>
+  Every program with a <code>window</code> block opens as its own app.
+</p>
+
+<p align="center">
+  <a href="https://github.com/omdixit23/cobalt/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/omdixit23/cobalt?color=2456e6"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2456e6"></a>
+  <img alt="Windows" src="https://img.shields.io/badge/platform-Windows-2456e6">
+  <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-0-2456e6">
+</p>
+
+<p align="center">
+  <a href="https://github.com/omdixit23/cobalt/releases/latest/download/cobalt.exe"><b>Download cobalt.exe</b></a> ·
+  <a href="DOCS.md">Read the docs</a> ·
+  <a href="examples">See the examples</a>
+</p>
+
+---
+
+Cobalt has its own small syntax, with **five symbols** to learn. It comes with app windows, layouts, charts, animations, dialogs, tabs, games and saved data built in. It also has a few superpowers: **live values**, **time travel**, **pipes**, **match** and **watchers**.
+
+```cobalt
+count := 0
+window "Counter" =>
+  title "{count}", animate: "pop"
+  button "Add one", kind: "primary" => count += 1
+```
+
+These four lines are a whole app. Run them and a window opens, and the number updates every time you click.
+
+## Contents
+
+- [Install](#install)
+- [The five symbols](#the-five-symbols)
+- [A quick tour](#a-quick-tour)
+- [Apps](#apps)
+- [Examples](#examples)
+- [Commands](#commands)
+- [How it works](#how-it-works)
+- [Contributing](#contributing)
+- [License](#license)
+
+## Install
+
+**Windows (easiest):** download [cobalt.exe](https://github.com/omdixit23/cobalt/releases/latest/download/cobalt.exe) and double-click it. It installs itself, and you don't need Node.js or anything else. You get:
+
+- the `cobalt` command in every new terminal
+- the Cobalt icon on `.cbt` files, so double-clicking one runs it
+
+Check it worked: open a **new** terminal and run `cobalt --version`.
+
+**From source** (needs Node.js 18 or newer):
+
+```powershell
+git clone https://github.com/omdixit23/cobalt.git
+cd cobalt
+powershell -ExecutionPolicy Bypass -File install.ps1
+```
+
+To remove it: `powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall`.
+On other systems: run `npm install -g .` inside the folder. App windows use Edge, Chrome or Chromium if one is installed.
+
+## The five symbols
+
+| Symbol | Say it as | Example |
+|---|---|---|
+| `:=` | "make / change" | `age := 15` |
+| `<-` | "live value" | `total <- price + 2` |
+| `=>` | "do this" | `loop 3 => out "hi"` |
+| `>>` | "pass along" | `scores >> sort >> out` |
+| `?` | "check" | `? age >= 18 => out "adult"` |
+
+Comments start with `~`. Blocks are made with indentation, not `{ }`.
+
+## A quick tour
 
 ```cobalt
 price := 20
@@ -24,43 +98,82 @@ age := 15
 | _ => out "kid"
 ```
 
-```cobalt
-count := 0
-window "Counter" =>
-  title "{count}", animate: "pop"
-  button "Add one", kind: "primary" => count += 1
-```
+| Feature | What it does |
+|---|---|
+| **Live values** `<-` | A value that recalculates itself whenever what it depends on changes. |
+| **Time travel** `rewind` | Every value remembers its history, so you can step back. |
+| **Pipes** `>>` | Pass a value through steps: `a >> f` means `f a`. |
+| **Match** `? \|` | Compare a value against values, ranges, options and list patterns. |
+| **Watchers** `on` | Run code each time a condition *becomes* true. |
+| **Friendly errors** | Errors say what went wrong in plain words and give a hint. |
 
-## Install (Windows)
+The full guide is in **[DOCS.md](DOCS.md)**. It has 21 short sections, and every code example in it is run by the tests.
 
-**Easiest:** copy `dist/cobalt.exe` to the PC and double-click it. It installs itself (no Node.js needed): the `cobalt` command, and the Cobalt icon on `.cbt` files, which then open with a double-click.
+## Apps
 
-**From this folder:** run
+Add a `window` block and your program becomes an app. The block runs again whenever a value changes, so the window always shows the current values.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File install.ps1
-```
+- **Layout:** `row`, `column`, `grid`, `card`, `sidebar`, `nav`, `dialog`, `tabs`, `scroll`
+- **Content:** `title`, `text`, `markdown`, `image`, `table`, `chart` (bar, line, area, pie, donut), `stat`, `badge`, `progress`
+- **Controls:** `button`, `input`, `checkbox`, `switch`, `slider`, `select`, `radio`, `file_picker`, all with `bind:`
+- **Games:** `canvas` with shapes and sprites, `on_key`, `keys_down()`, `every 1/60 =>` for a game loop
+- **Style:** colours, gradients, shadows, hover and press states, Google fonts, and 15 animations
+- **Extras:** `toast`, `confetti`, `speak`, `copy`, timers, and `save` / `load` to keep data between runs
+- **Bigger apps:** split one app across files with `use "pages.cbt"`
 
-It uses `dist/cobalt.exe` if it has been built, otherwise Node.js 18+. Open a **new** terminal and check: `cobalt --version`.
-To remove it: `powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall`
+## Examples
 
-Other systems: `npm install -g .` inside this folder.
-## Use
+Run any of these with `cobalt examples/<name>.cbt`.
+
+| Example | What it shows |
+|---|---|
+| [`hello.cbt`](examples/hello.cbt) | The first program |
+| [`basics.cbt`](examples/basics.cbt) | Values, lists, maps, loops and actions |
+| [`features.cbt`](examples/features.cbt) | Live values, time travel, pipes, match and watchers |
+| [`counter.cbt`](examples/counter.cbt) | The smallest app |
+| [`todo.cbt`](examples/todo.cbt) | A to-do list that remembers your tasks |
+| [`game.cbt`](examples/game.cbt) | Catch the coin: a canvas game with the arrow keys |
+| [`clock.cbt`](examples/clock.cbt) | A live clock with a stopwatch |
+| [`form.cbt`](examples/form.cbt) | Every kind of input in one form |
+| [`bank.cbt`](examples/bank.cbt) | A tiny bank account with an undo button (time travel) |
+| [`guess.cbt`](examples/guess.cbt) | Guess the number, in the terminal |
+| [`fizzbuzz.cbt`](examples/fizzbuzz.cbt) | FizzBuzz with match |
+| [`portfolio.cbt`](examples/portfolio.cbt) | A website-style page |
+| [`studyhub/`](examples/studyhub) | A multi-page app: dashboard, tasks, notes, focus timer |
+
+## Commands
 
 | Command | What it does |
 |---|---|
-| `cobalt hello.cbt` | run a program (apps open in a window) |
-| `cobalt hello.cbt --no-window` | run it in the terminal |
-| `cobalt` | interactive mode: type code, see results (type `exit` to leave) |
-| `cobalt --help` | show help |
+| `cobalt file.cbt` | run a program (apps open in their own window) |
+| `cobalt file.cbt --no-window` | run it in the terminal instead |
+| `cobalt` | interactive mode: type code, see results (`exit` to leave) |
+| `cobalt --install` | install or update Cobalt on this PC |
+| `cobalt --version` / `--help` | show the version / help |
 
-## Learn
+## How it works
 
-Read **[DOCS.md](DOCS.md)** for the full guide, and try the programs in [examples/](examples): `portfolio.cbt` (a website-style page), `studyhub/` (a multi-page app), `game.cbt`, `todo.cbt`, `clock.cbt`.
+Cobalt is written in plain JavaScript and has **no dependencies**.
 
-## For developers
+```
+src/lexer.js        text -> tokens (with indentation)
+src/parser.js       tokens -> syntax tree
+src/interpreter.js  runs the tree: live values, history, watchers
+src/builtins.js     built-in actions (math, text, lists, files)
+src/ui.js           window blocks -> a page description
+src/window.js       opens the app window and keeps it in sync
+src/cli.js          the cobalt command and the interactive mode
+```
 
-- `src/` holds the lexer, parser, interpreter, built-in functions and CLI (plain JavaScript, no dependencies).
-- `npm test` runs every example, error case, app check and docs example (`node tests/run.js --update` saves new expected output).
-- `node tools/build-exe.mjs` builds `dist/cobalt.exe` (needs postject: `npm install --prefix tools/.postject postject@1.0.0-alpha.6`).
-- `tools/make-icon.ps1` redraws `assets/cobalt.ico` from the logo design.
+`cobalt.exe` is a [Node.js single executable application](https://nodejs.org/api/single-executable-applications.html): Node.js and Cobalt packed into one file. Build it with `node tools/build-exe.mjs` (it needs `npm install --prefix tools/.postject postject@1.0.0-alpha.6`).
+
+Run all the tests with `npm test`. That covers every example, every error case, the app checks and every docs example.
+
+## Contributing
+
+Ideas, bug reports and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. To report a security problem, see [SECURITY.md](SECURITY.md).
+
+## License
+
+Cobalt is released under the [MIT License](LICENSE).
+`cobalt.exe` includes Node.js, which is under its own licenses. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

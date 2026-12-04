@@ -1,0 +1,10 @@
+# Changelog
+
+## 0.3.0
+
+- Cobalt now has its own syntax: `:=`, `<-`, `=>`, `>>` and `?`, with indentation for blocks.
+- App windows: layouts, charts, animations, dialogs, tabs, canvas games and styling.
+- Live values, time travel (`rewind`), pipes, match and watchers (`on`).
+- `cobalt.exe`: one file that installs itself on Windows, with no Node.js needed.
+- Programs can read and write files only inside their own folder.
+- Friendlier errors, and a test that runs every example in the docs.
