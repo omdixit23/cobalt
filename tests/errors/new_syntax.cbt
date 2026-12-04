@@ -1,0 +1,82 @@
+~ Every piece of Cobalt syntax, working together
+name := "Sam"
+out "Hi {name}!"
+age := 15
+? age >= 18 => out "adult"
+| age >= 13 => out "teen"
+| _ => out "kid"
+size := ? age > 10 => "big" | _ => "small"
+out size
+loop 2 => out "hey"
+n := 3
+loop n > 0 =>
+  out n
+  n -= 1
+scores := [90, 72, 85]
+scores each s => out s
+scores each i, s => out "#{i}: {s}"
+{a: 1, b: 2} each k, v => out k, v
+fx square n => n * n
+out square 5
+5 >> square >> out
+scores >> sort >> out
+out scores.sort, scores.length, scores.max
+fx grade points =>
+  give points ? 90.. => "A"
+              | 80..89 => "B"
+              | ..79 => "C"
+grade 95 >> out
+out grade 50
+price := 100
+tax <- price * 0.2
+price := 200
+out tax
+score := 10
+score := 25
+out score.history
+rewind score
+out score
+lock MAX := 3
+out MAX
+out [1, 2, 3] has 2, "hello" has "ell", {a: 1} has "a"
+evens := 1..10 >> filter fx n => n % 2 == 0
+out evens
+out map(scores, fx x => x * 10)
+out reduce(scores, (fx total, x => total + x), 0)
+try =>
+  fail "boom"
+| trap problem =>
+  out "caught: {problem}"
+day := "sun"
+out day ? "sat", "sun" => "weekend" | _ => "school"
+count := 0
+on count == 3 => out "three!"
+loop 5 => count += 1
+fx greet who: "friend" => "Hi, {who}!"
+out greet(), greet "Mia", greet who: "Lee"
+loop =>
+  count += 1
+  ? count > 8 => stop
+out count
+1..10 each k =>
+  ? k % 2 == 0 => skip
+  ? k > 5 => stop
+  out "odd", k
+fx make_counter =>
+  c := 0
+  fx bump =>
+    c += 1
+    give c
+  give bump
+next := make_counter()
+next
+out "counter:", next()
+words := "the quick brown fox" >> split
+words
+  >> map fx w => w.upper
+  >> join "-"
+  >> out
+total := 0
+[1, 2, 3] each v => total += v
+out "total", total
+out 2 ** 10, 7 // 2, -3 + 1, not false

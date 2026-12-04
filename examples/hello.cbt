@@ -1,0 +1,4 @@
+~ My first Cobalt program
+name := "Kai"
+out "Hello, {name}!"
+out "2 + 3 = {2 + 3}"

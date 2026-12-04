@@ -1,0 +1,6 @@
+Error: Position 5 is outside the list
+ --> index_out.cbt:2:10
+  |
+2 | out items[5]
+  |          ^
+hint: It has 3 item(s), at positions 0 to 2

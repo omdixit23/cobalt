@@ -1,0 +1,6 @@
+Error: `PI` is locked and can't be changed
+ --> const_change.cbt:2:1
+  |
+2 | PI := 3
+  | ^^
+hint: It was made with `lock`; drop the `lock` if it needs to change

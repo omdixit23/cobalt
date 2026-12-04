@@ -1,0 +1,223 @@
+~ The pages of Study Hub. Each page is just a function that adds blocks.
+
+fx set_up_theme =>
+  ~ runs once at start; buttons in Settings call set_theme/set_accent again
+  after 0.05 =>
+    set_theme (? settings.dark => "dark" | _ => "light")
+    set_accent settings.accent
+
+fx page_header heading_text, sub =>
+  column gap: 2 =>
+    heading heading_text, 1, size: 30, weight: 800, spacing: -0.5
+    text sub, color: "var(--muted)"
+
+~ ---------- Dashboard ----------
+fx dashboard_page =>
+  done := len filter(tasks, fx t => t.done)
+  total_focus := sum values(focus_log)
+  page_header "Good {greeting()}, {settings.name}", "Here's how your studying is going."
+  grid min: 180, gap: 14 =>
+    stat "Tasks done", "{done} / {len(tasks)}",
+        (? done > 0 => "+{done} finished" | _ => "start one!")
+    stat "Notes", len(notes), "in your notebook"
+    stat "Focus time", "{total_focus} min", "+{focus_log[date()] ?? 0} today"
+    stat "Days studied", len(keys(focus_log)), "keep it up"
+  row gap: 16, align: "stretch", wrap: true =>
+    card grow: 2, min_width: 340 =>
+      subtitle "Focus minutes"
+      ? len(keys(focus_log)) == 0 =>
+        notice "Finish a focus session on the Focus page and it shows up here."
+      | _ => chart "area", focus_log
+    card grow: 1, min_width: 240 =>
+      subtitle "Tasks by subject"
+      chart "pie", count_by_subject()
+  card =>
+    row =>
+      subtitle "Up next"
+      space grow: true
+      button "All tasks", kind: "link", icon: "arrow_right" => page := "Tasks"
+    next := filter tasks, fx t => not t.done
+    ? len(next) == 0 => text "Everything is done. Nice!", color: "var(--muted)"
+    slice(next, 0, 4) each task =>
+      row =>
+        icon "clock", color: "var(--muted)"
+        text task.title, grow: true
+        badge task.subject, kind: "plain"
+        badge task.priority, kind: priority_kind(task.priority)
+
+fx greeting =>
+  hour := int split(clock(), ":")[0]
+  hour ? 0..11 => "morning"
+       | 12..16 => "afternoon"
+       | _ => "evening"
+
+fx count_by_subject =>
+  counts := {}
+  tasks each task => counts[task.subject] := (counts[task.subject] ?? 0) + 1
+  give counts
+
+fx priority_kind priority =>
+  priority ? "High" => "danger"
+           | "Medium" => "warning"
+           | _ => "success"
+
+~ ---------- Tasks ----------
+fx add_task =>
+  ? trim(task_draft) == "" => give
+  tasks.push {title: trim(task_draft), subject: task_subject, done: false, priority: task_priority}
+  task_draft := ""
+  save_all
+  toast "Task added", "success"
+
+fx tasks_page =>
+  page_header "Tasks", "{len(filter(tasks, fx t => not t.done))} still to do"
+  card gap: 12 =>
+    row =>
+      input "What do you need to do?", bind: task_draft, enter: (fx text => add_task()),
+          id: "task-box"
+      select ["Maths", "English", "Science", "History", "Art"], bind: task_subject, width: 140
+      select ["High", "Medium", "Low"], bind: task_priority, width: 120
+      button "Add", icon: "plus" => add_task
+  row =>
+    tabs ["All", "Active", "Done"], bind: task_filter
+    space grow: true
+    input "Search...", bind: task_search, type: "search", width: 220
+  shown := []
+  tasks each i, task =>
+    wanted := task_filter ? "Active" => not task.done | "Done" => task.done | _ => true
+    ? wanted and contains(lower(task.title), lower(task_search)) => shown.push i
+  card gap: 0, padding: 6 =>
+    ? len(shown) == 0 =>
+      column padding: 30, align: "center" =>
+        icon "check", size: 28, color: "var(--muted)"
+        text "Nothing here.", color: "var(--muted)"
+    shown each i =>
+      task := tasks[i]
+      row padding: "10px 12px", radius: 10, hover: {bg: "var(--surface-2)"}, transition: true =>
+        checkbox "", bind: tasks[i].done => save_all
+        text task.title, grow: true, opacity: (? task.done => 0.5 | _ => 1),
+            style: {text_decoration: ? task.done => "line-through" | _ => "none"}
+        badge task.subject, kind: "plain"
+        badge task.priority, kind: priority_kind(task.priority)
+        dropdown "⋯" =>
+          button "Make high priority", icon: "flag" =>
+            tasks[i].priority := "High"
+            save_all
+          button "Delete", icon: "trash" =>
+            remove tasks, i
+            save_all
+            toast "Deleted \"{task.title}\""
+
+~ ---------- Notes ----------
+fx notes_page =>
+  ? note_index >= len(notes) => note_index := len(notes) - 1
+  page_header "Notes", "Markdown notes with a live preview."
+  row gap: 16, align: "stretch" =>
+    column width: 220, gap: 6 =>
+      button "New note", icon: "plus", self: "stretch" =>
+        notes.push {title: "Untitled", body: ""}
+        note_index := len(notes) - 1
+        save_all
+      file_picker "Import .md", bind: imported, accept: ".md,.txt" =>
+        ? imported.text != nil =>
+          notes.push {title: replace(imported.name, ".md", ""), body: imported.text}
+          note_index := len(notes) - 1
+          save_all
+          toast "Imported {imported.name}", "success"
+      notes each i, note =>
+        button note.title, kind: (? i == note_index => "secondary" | _ => "ghost"),
+            icon: "file", self: "stretch", justify: "start" =>
+          note_index := i
+    ? len(notes) > 0 =>
+      card grow: true, gap: 10 =>
+        row =>
+          input "Title", bind: notes[note_index].title, change: (fx v => save_all()), bold: true
+          button "Copy", kind: "secondary", icon: "copy" =>
+            copy notes[note_index].body
+            toast "Copied!"
+          button "Delete", kind: "secondary", icon: "trash" =>
+            remove notes, note_index
+            note_index := 0
+            save_all
+        row gap: 14, align: "stretch" =>
+          textarea "Write here...", bind: notes[note_index].body, rows: 16,
+              change: (fx v => save_all()), font: "mono", size: 13.5, grow: true
+          box grow: true, padding: 14, radius: 10, border: true, overflow: "auto",
+              max_height: 380 =>
+            markdown notes[note_index].body
+
+~ ---------- Focus timer ----------
+fx pad n => ? n < 10 => "0{n}" | _ => "{n}"
+
+fx focus_page =>
+  page_header "Focus", "Work in short, focused sessions."
+  card align: "center", gap: 18, padding: 36 =>
+    tabs ["15", "25", "45"], bind: focus_length =>
+      running := false
+      focus_length := num focus_length
+      seconds_left := focus_length * 60
+    stack width: 240, height: 240 =>
+      canvas 240, 240, background: "transparent", border: false =>
+        circle 120, 120, 104, color: "none", stroke: "var(--surface-2)", thickness: 14
+        done := 1 - seconds_left / (focus_length * 60)
+        path arc(120, 120, 104, done), color: "none", stroke: "var(--accent)", thickness: 14
+      center =>
+        text "{pad(int(seconds_left / 60))}:{pad(seconds_left % 60)}", size: 46, weight: 800,
+            font: "mono"
+        text (? running => "focusing..." | _ => "ready"), color: "var(--muted)"
+    row gap: 10 =>
+      button (? running => "Pause" | _ => "Start"), kind: "big",
+          icon: (? running => "pause" | _ => "play") =>
+        running := not running
+      button "Reset", kind: "big secondary", icon: "refresh" =>
+        running := false
+        seconds_left := focus_length * 60
+
+~ The coloured ring: an SVG arc path from the top, going round by `part` (0 to 1).
+fx arc cx, cy, r, part =>
+  ? part <= 0 => give "M {cx} {cy - r}"
+  p := min part, 0.9999
+  angle := p * 2 * PI - PI / 2
+  x := cx + r * cos(angle)
+  y := cy + r * sin(angle)
+  large := ? p > 0.5 => 1 | _ => 0
+  "M {cx} {cy - r} A {r} {r} 0 {large} 1 {x} {y}"
+
+~ ---------- Settings ----------
+fx pick_accent color =>
+  settings.accent := color
+  set_accent color
+  save_all
+
+fx settings_page =>
+  page_header "Settings", "Make Study Hub yours."
+  card gap: 16, max_width: 560 =>
+    column gap: 6 =>
+      text "Your name", bold: true
+      input "Name", bind: settings.name, change: (fx v => save_all())
+    divider
+    switch "Dark mode", bind: settings.dark =>
+      set_theme (? settings.dark => "dark" | _ => "light")
+      save_all
+    column gap: 8 =>
+      text "Accent colour", bold: true
+      row gap: 10 =>
+        ["#2456e6", "#7c3aed", "#db2777", "#ea580c", "#16a34a", "#0891b2"] each color =>
+          box width: 34, height: 34, radius: "50%", bg: color, cursor: "pointer",
+              transition: true, hover: {scale: 1.12},
+              border: (? settings.accent == color => "3px solid var(--text)" | _ => "3px solid transparent"),
+              click: fx => pick_accent color
+    divider
+    button "Reset all data", kind: "danger", icon: "trash" => confirm_reset := true
+  dialog "Reset everything?", bind: confirm_reset =>
+    text "This deletes all tasks, notes and focus history. It can't be undone."
+    row justify: "end" =>
+      button "Cancel", kind: "secondary" => confirm_reset := false
+      button "Yes, reset", kind: "danger" =>
+        tasks := []
+        notes := []
+        focus_log := {}
+        save_all
+        save "focus_log", focus_log
+        confirm_reset := false
+        toast "Everything was reset"

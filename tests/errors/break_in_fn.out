@@ -1,0 +1,5 @@
+Error: `stop` can only be used inside a loop
+ --> break_in_fn.cbt:2:3
+  |
+2 |   stop
+  |   ^^^^

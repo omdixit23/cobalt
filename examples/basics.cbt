@@ -1,0 +1,84 @@
+~ Cobalt basics: a tour of the everyday features
+
+~ --- Variables ---
+age := 15
+lock SCHOOL := "Riverside High"
+age += 1
+out "Age next year: {age}"
+
+~ --- Math ---
+out 7 / 2, 7 // 2, 7 % 2, 2 ** 10
+out round(3.14159, 2), sqrt(81), abs(-4)
+
+~ --- Text ---
+word := "cobalt"
+out word.upper, word.length, word.reverse
+out "ha" * 3
+out split "red green blue"
+
+~ --- Lists ---
+scores := [88, 92, 75]
+scores.push 100
+out scores, "count:", len scores
+out "first:", scores[0], "last:", scores[-1]
+out "sorted:", scores.sort, "total:", scores.sum
+out "has 92?", scores has 92
+
+~ --- Maps ---
+student := {name: "Kai", grade: 10}
+student.grade := 11
+student["club"] := "robotics"
+out student
+out keys student
+
+~ --- Decisions ---
+? age >= 18 => out "adult"
+| age >= 13 => out "teenager"
+| _ => out "kid"
+
+~ --- Loops ---
+1..3 each i => out "round", i
+[50, 60] each index, score => out "#{index}: {score}"
+countdown := 3
+loop countdown > 0 =>
+  out countdown
+  countdown -= 1
+loop 2 => out "hip hip hooray!"
+1..10 each n =>
+  ? n % 2 == 0 => skip
+  ? n > 7 => stop
+  out "odd:", n
+
+~ --- Functions ---
+fx greet person =>
+  give "Hi, {person}!"
+out greet "Mia"
+
+fx square n => n * n  ~ the last value is returned automatically
+out square 12
+
+fx make_counter =>
+  count := 0
+  fx next =>
+    count += 1
+    give count
+  give next  ~ hands back the action itself
+counter := make_counter()
+counter
+counter
+out "counter:", counter()
+
+~ --- Nothing and defaults ---
+nickname := nil
+out nickname ?? "no nickname"
+out not true, true and false, false or "backup"
+
+~ --- Errors you can catch ---
+try =>
+  fail "something went wrong"
+| trap problem =>
+  out "caught:", problem
+try =>
+  out 10 / 0
+| trap problem =>
+  out "caught:", problem

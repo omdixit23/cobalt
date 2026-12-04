@@ -1,0 +1,5 @@
+balance: 100  (after fee: 98)
+balance: 150  (after fee: 148)
+oops, that was a mistake! undoing...
+balance: 150  (after fee: 148)
+every balance so far: [100, 150]

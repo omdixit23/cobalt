@@ -1,0 +1,36 @@
+~ Every kind of input in one form.
+name := ""
+age := 15
+color := "blue"
+likes_cats := true
+newsletter := false
+note := ""
+sent := false
+
+window "Sign Up", 460x720, accent: "#7c3aed" =>
+  title "Join the club"
+  text "Fill this in and press Send.", color: "gray"
+  card =>
+    input "Your name", bind: name
+    row =>
+      text "Age: {age}"
+      slider bind: age, min: 8, max: 99
+    row =>
+      text "Favourite colour"
+      select ["red", "green", "blue", "purple"], bind: color
+    checkbox "I like cats", bind: likes_cats
+    switch "Send me the newsletter", bind: newsletter
+    textarea "Anything else?", bind: note, rows: 3
+    button "Send", disabled: name == "" =>
+      sent := true
+      toast "Thanks, {name}!", "success"
+  ? sent =>
+    card background: "#f3e8ff" =>
+      subtitle "You sent:"
+      table [
+        {field: "Name", value: name},
+        {field: "Age", value: age},
+        {field: "Colour", value: color},
+        {field: "Cats", value: (? likes_cats => "yes" | _ => "no")},
+        {field: "Newsletter", value: newsletter},
+      ]

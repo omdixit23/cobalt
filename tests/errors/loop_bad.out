@@ -1,0 +1,6 @@
+Error: loop needs a number (how many times) or a yes/no check, but got text
+ --> loop_bad.cbt:1:6
+  |
+1 | loop "many" => out 1
+  |      ^^^^^^
+hint: Like: loop 3 => ...  or  loop lives > 0 => ...

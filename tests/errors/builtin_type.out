@@ -1,0 +1,6 @@
+Error: `len`: input 1 should be a list, text or map, but got a number
+ --> builtin_type.cbt:1:5
+  |
+1 | out len 5
+  |     ^^^
+hint: Use it like: len [1, 2, 3]

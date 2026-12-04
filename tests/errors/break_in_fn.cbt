@@ -1,0 +1,3 @@
+fx leave =>
+  stop
+1..3 each i => leave

@@ -1,0 +1,5 @@
+Error: That would make something with 100000000000 items; the limit is 10000000
+ --> giant_range.cbt:1:6
+  |
+1 | out 1..100000000000
+  |      ^^

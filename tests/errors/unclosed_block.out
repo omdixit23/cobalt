@@ -1,0 +1,6 @@
+Syntax error: Expected an indented block after `=>`
+ --> unclosed_block.cbt:1:8
+  |
+1 | ? true =>
+  |        ^^
+hint: Indent the lines that belong to it, or put one statement right after `=>`

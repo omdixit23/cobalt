@@ -1,0 +1,5 @@
+Error: Can't use `-` on a number and text
+ --> type_mix.cbt:1:7
+  |
+1 | out 5 - "a"
+  |       ^

@@ -1,0 +1,15 @@
+~ Guess the number: run it with `cobalt guess.cbt`
+secret := random 1, 20
+tries := 0
+out "I'm thinking of a number from 1 to 20..."
+
+loop =>
+  answer := in "Your guess: "
+  ? answer == nil => stop
+  tries += 1
+  guess := num answer
+  ? guess < secret => out "Higher!"
+  | guess > secret => out "Lower!"
+  | _ =>
+    out "You got it in {tries} tries!"
+    stop

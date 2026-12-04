@@ -1,0 +1,6 @@
+Error: `totl` is not defined
+ --> typo.cbt:2:5
+  |
+2 | out totl
+  |     ^^^^
+hint: did you mean `total`?

@@ -1,0 +1,5 @@
+Error: Can't rewind `x` 5 step(s): it only has 1 earlier value
+ --> rewind_far.cbt:3:8
+  |
+3 | rewind x 5
+  |        ^

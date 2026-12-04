@@ -1,0 +1,6 @@
+Syntax error: This line's indent doesn't line up with any line above it
+ --> indent_first_line.cbt:2:1
+  |
+2 | y := 2
+  | ^
+hint: Line it up exactly with the block it belongs to

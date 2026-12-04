@@ -1,0 +1,3 @@
+fx greet name =>
+  out "hi {name}"
+greet "a", "b"

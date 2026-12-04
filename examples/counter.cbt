@@ -1,0 +1,11 @@
+~ A click counter: the smallest Cobalt app.
+count := 0
+
+window "Counter", 360x360 =>
+  center grow: true =>
+    subtitle "You clicked"
+    title "{count}", size: 64
+    row gap: 8 =>
+      button "-", kind: "secondary" => count -= 1
+      button "Add one" => count += 1
+    button "Reset", kind: "ghost" => count := 0

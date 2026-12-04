@@ -1,0 +1,69 @@
+~ Study Hub: a multi-page study app (dashboard, tasks, notes, focus timer, settings).
+~ The pages live in pages.cbt; this file holds the data and the layout.
+settings := load "settings", {name: "Student", dark: false, accent: "#2456e6"}
+tasks := load "tasks", [
+  {title: "Finish maths worksheet", subject: "Maths", done: false, priority: "High"},
+  {title: "Read chapter 4", subject: "English", done: true, priority: "Medium"},
+  {title: "Revise the water cycle", subject: "Science", done: false, priority: "Low"},
+]
+notes := load "notes",
+    [{title: "Welcome", body: "# Welcome to Notes\nWrite in **markdown**:\n- lists\n- `code`\n- [links](https://example.com)"}]
+focus_log := load "focus_log", {}
+
+page := "Dashboard"
+task_draft := ""
+task_subject := "Maths"
+task_priority := "Medium"
+task_filter := "All"
+task_search := ""
+note_index := 0
+imported := nil
+confirm_reset := false
+
+~ Focus timer state
+focus_length := 25
+seconds_left := focus_length * 60
+running := false
+
+every 1 =>
+  ? running and seconds_left > 0 =>
+    seconds_left -= 1
+    ? seconds_left == 0 =>
+      running := false
+      today := date()
+      focus_log[today] := (focus_log[today] ?? 0) + focus_length
+      save "focus_log", focus_log
+      beep 880
+      confetti
+      toast "Focus session done! Take a break.", "success"
+
+fx save_all =>
+  save "tasks", tasks
+  save "notes", notes
+  save "settings", settings
+
+use "pages.cbt"
+
+set_up_theme
+
+window "Study Hub", 1120x740, padding: 0, gap: 0 =>
+  row align: "stretch", gap: 0, min_height: "100vh" =>
+    sidebar gap: 18, padding: 20 =>
+      row gap: 10 =>
+        box padding: 8, radius: 10, gradient: "135deg, var(--accent), #7c3aed", color: "white" =>
+          icon "book", size: 20
+        column gap: 0 =>
+          text "Study Hub", bold: true
+          text "Hi, {settings.name}", size: 12.5, color: "var(--muted)"
+      tabs ["Dashboard", "Tasks", "Notes", "Focus", "Settings"], bind: page, kind: "sidebar"
+      space grow: true
+      card padding: 14, gap: 6, shadow: false =>
+        text "Focus today", size: 12.5, color: "var(--muted)", bold: true
+        text "{focus_log[date()] ?? 0} min", size: 22, bold: true
+        progress focus_log[date()] ?? 0, 120
+    column grow: true, padding: 32, gap: 20, max_width: 980, animate: "fade" =>
+      page ? "Dashboard" => dashboard_page
+           | "Tasks" => tasks_page
+           | "Notes" => notes_page
+           | "Focus" => focus_page
+           | "Settings" => settings_page

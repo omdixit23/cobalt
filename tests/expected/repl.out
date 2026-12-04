@@ -1,0 +1,9 @@
+42
+81
+hi
+Syntax error: `let` is not a Cobalt word
+ --> repl:1:1
+  |
+1 | let y = 1
+  | ^^^
+hint: Cobalt sets values with `:=`, like: x := 5  (or `lock X := 5` for one that never changes)

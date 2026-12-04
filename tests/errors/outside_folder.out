@@ -1,0 +1,5 @@
+Error: `read`: "../secret.txt" is outside the program's folder. Put the file next to your .cbt file.
+ --> outside_folder.cbt:1:5
+  |
+1 | out read("../secret.txt")
+  |     ^^^^

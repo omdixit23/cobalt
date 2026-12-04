@@ -1,0 +1,6 @@
+Error: A range needs both ends, like 1..10
+ --> range_open.cbt:1:7
+  |
+1 | out 18..
+  |       ^^
+hint: Open ranges like 18.. only work as patterns in a `?` check

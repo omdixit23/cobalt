@@ -1,0 +1,4 @@
+try =>
+  on missing > 1 => out "never"
+| trap e => out "caught:", e
+out "still running"

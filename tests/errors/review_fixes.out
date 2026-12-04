@@ -1,0 +1,8 @@
+set twice: 2
+inner: 6
+x<-1: false false
+map key wins: 7
+rewind copy: [1]
+method still works: [1, 2] my own push
+num: 12.5 1000
+caught: `num`: can't turn "0x10" into a number

@@ -1,0 +1,6 @@
+Syntax error: `return` is not a Cobalt word
+ --> habit_return.cbt:2:3
+  |
+2 |   return n * 2
+  |   ^^^^^^
+hint: Cobalt gives back a value with `give`, like: give total

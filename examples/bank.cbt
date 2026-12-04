@@ -1,0 +1,15 @@
+~ A tiny bank account with an undo button (time travel!)
+balance := 100
+fee := 2
+after_fee <- balance - fee
+
+fx show => out "balance: {balance}  (after fee: {after_fee})"
+
+show
+balance += 50
+show
+balance -= 500
+out "oops, that was a mistake! undoing..."
+rewind balance
+show
+out "every balance so far:", balance.history

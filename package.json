@@ -1,0 +1,10 @@
+{
+  "name": "cobalt-lang",
+  "version": "0.3.0",
+  "description": "Cobalt: a simple programming language with live values, time travel, pipes and match.",
+  "type": "module",
+  "bin": { "cobalt": "src/cli.js" },
+  "scripts": { "test": "node tests/run.js && node tests/ui.js && node tests/docs.js" },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}

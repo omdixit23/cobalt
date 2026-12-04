@@ -1,0 +1,5 @@
+Error: That would make something with 10000000000 items; the limit is 10000000
+ --> giant_text.cbt:1:9
+  |
+1 | out "a" * 10000000000
+  |         ^

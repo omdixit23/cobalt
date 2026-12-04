@@ -1,0 +1,6 @@
+Syntax error: This line is indented, but nothing above it opens a block
+ --> indent_stray.cbt:2:1
+  |
+2 |   out "b"
+  | ^^
+hint: Remove the extra spaces, or end the line above with `=>`

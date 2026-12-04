@@ -1,0 +1,6 @@
+Syntax error: Write `_` for "everything else"
+ --> habit_else.cbt:3:3
+  |
+3 | | else => out "small"
+  |   ^^^^
+hint: Like: | _ => out "kid"

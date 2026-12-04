@@ -1,0 +1,6 @@
+Syntax error: Unexpected character `#`
+ --> habit_hash.cbt:1:1
+  |
+1 | # a comment
+  | ^
+hint: Comments start with `~`, like: ~ this is a note

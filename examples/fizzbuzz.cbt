@@ -1,0 +1,6 @@
+~ The classic FizzBuzz, the Cobalt way
+1..15 each n =>
+  [n % 3, n % 5] ? [0, 0] => out "FizzBuzz"
+                 | [0, _] => out "Fizz"
+                 | [_, 0] => out "Buzz"
+                 | _ => out n

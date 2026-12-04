@@ -1,0 +1,6 @@
+Syntax error: This text is missing its closing quote `"`
+ --> missing_quote.cbt:1:5
+  |
+1 | out "hi
+  |     ^
+hint: Add a `"` at the end of the text

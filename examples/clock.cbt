@@ -1,0 +1,23 @@
+~ A live clock with a stopwatch.
+now := clock()
+seconds := 0
+running := false
+
+every 1 =>
+  now := clock()
+  ? running => seconds += 1
+
+fx pad n => ? n < 10 => "0{n}" | _ => "{n}"
+
+window "Clock", 380x420, theme: "dark" =>
+  center grow: true, gap: 16 =>
+    badge date(), kind: "plain"
+    title now, size: 56, font: "mono"
+    divider
+    subtitle "Stopwatch"
+    text "{pad(int(seconds / 60))}:{pad(seconds % 60)}", size: 32, font: "mono"
+    row gap: 8 =>
+      button (? running => "Pause" | _ => "Start") => running := not running
+      button "Reset", kind: "secondary" =>
+        running := false
+        seconds := 0

@@ -1,0 +1,6 @@
+Error: `len` is not an action, so it can't be called
+ --> shadow_builtin.cbt:2:5
+  |
+2 | out len [1, 2]
+  |     ^^^
+hint: Your variable `len` hides the built-in `len`; give your variable another name

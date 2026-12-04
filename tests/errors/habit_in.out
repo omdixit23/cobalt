@@ -1,0 +1,6 @@
+Syntax error: Unexpected `in` here
+ --> habit_in.cbt:1:7
+  |
+1 | out 2 in [1, 2]
+  |       ^^
+hint: To check if something is inside, write: list has item

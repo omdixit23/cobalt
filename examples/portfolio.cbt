@@ -1,0 +1,185 @@
+~ A full portfolio website made only with Cobalt.
+~ Change the details below to make it yours.
+name := "Kai Mercer"
+first := split(name, " ")[0]
+last := split(name, " ")[1]
+dark := false
+contact_name := ""
+contact_message := ""
+thanks := false
+
+projects := [
+  {icon: "sparkles", tag: "FLAGSHIP", title: "Study Buddy", text: "An AI helper for homework: maths in real notation, graphs and photo questions.", kind: "primary"},
+  {icon: "terminal", tag: "TOOL", title: "Shellsmith", text: "A command-line helper that writes, runs and checks code for you.", kind: "success"},
+  {icon: "game", tag: "GAME", title: "Coin Catcher", text: "A tiny arcade game made in Cobalt with the arrow keys and a canvas.", kind: "warning"},
+  {icon: "globe", tag: "WEB", title: "Weather Now", text: "Live weather for any city, pulled from the web in one line of Cobalt.", kind: "primary"},
+  {icon: "music", tag: "AUDIO", title: "Beat Pad", text: "Tap pads to make beats. Every pad plays its own sound.", kind: "danger"},
+  {icon: "book", tag: "SCHOOL", title: "Notes Hub", text: "Markdown notes with a live preview, saved on your computer.", kind: "success"},
+]
+certificates := [
+  ["Prompting 101", "Clear prompts, reliable answers."],
+  ["Building Agents", "Tools, memory and planning."],
+  ["Web Basics", "Pages, styles and layouts."],
+  ["Problem Solving", "Breaking big problems into small ones."],
+]
+
+~ The terminal at the top replays a little build, one line at a time.
+script := [
+  "$ cobalt new todo-app",
+  "  created todo-app/main.cbt",
+  "$ cobalt todo-app/main.cbt",
+  "  opening window 440 x 620 ...",
+  "  added task: Feed the cat",
+  "  saved 1 task",
+  "✓ done in 0.4s",
+]
+shown := 0
+every 0.7 =>
+  shown += 1
+  ? shown > len(script) + 3 => shown := 0
+
+fx wrap body => column max_width: 1080, width: "100%", margin: "0 auto", gap: 20, fx => body()
+
+fx blob color, top, left, size =>
+  box position: "absolute", top: top, left: left, width: size, height: size, radius: "50%",
+      background: "radial-gradient(circle, {color}, transparent 70%)", blur: 40, opacity: 0.55,
+      animate: "float", z: 0
+
+fx section_title kicker, heading_text =>
+  badge kicker, kind: "outline", spacing: 2, size: 11, reveal: true
+  heading heading_text, 2, size: 40, weight: 800, spacing: -1, reveal: true
+
+window "{name} — Student developer", 1200x820, padding: 0, gap: 0, font: "Inter" =>
+  font "Inter"
+
+  ~ ---------- top bar ----------
+  header padding: "14px 32px", position: "sticky", top: 0, z: 20, backdrop: 14,
+      background: (? dark => "rgba(11,14,20,.7)" | _ => "rgba(245,246,250,.75)"),
+      style: {border_bottom: "1px solid var(--line)"} =>
+    row gap: 10 =>
+      avatar first[0] + last[0], size: 13, width: 32, height: 32
+      text name, bold: true
+    nav =>
+      button "Work", kind: "ghost" => scroll_to "work"
+      button "Skills", kind: "ghost" => scroll_to "skills"
+      button "Contact", kind: "ghost" => scroll_to "contact"
+      button (? dark => "Light" | _ => "Dark"), kind: "secondary",
+          icon: (? dark => "sun" | _ => "moon") =>
+        dark := not dark
+        set_theme (? dark => "dark" | _ => "light")
+
+  ~ ---------- hero ----------
+  section position: "relative", overflow: "hidden", padding: "110px 32px 90px" =>
+    blob "#6d8bff", -140, -100, 420
+    blob "#d38bff", 40, "75%", 380
+    wrap =>
+      row gap: 48, align: "center", z: 1, position: "relative" =>
+        column grow: true, gap: 18, min_width: 320 =>
+          badge "STUDENT DEVELOPER", kind: "plain", spacing: 2, size: 11, animate: "fade-up"
+          row gap: 18, animate: "fade-up", delay: 0.1 =>
+            title first, size: 84, weight: 900, spacing: -3
+            title last, size: 84, weight: 900, spacing: -3,
+                gradient: "120deg, #2456e6, #7c3aed, #2456e6", animate: "gradient"
+          text "I make beautiful apps and ship them fast.", size: 20, color: "var(--muted)",
+              max_width: 440, animate: "fade-up", delay: 0.2
+          row gap: 10, animate: "fade-up", delay: 0.3 =>
+            button "See my work", kind: "big gradient", icon: "arrow_down", hover: {scale: 1.04} =>
+              scroll_to "work"
+            button "Surprise me", kind: "big secondary", icon: "sparkles" =>
+              confetti
+              toast random(["Cobalt has time travel built in!", "This whole site is one .cbt file.", "Try pressing Dark up top."])
+        ~ the replaying terminal
+        card width: 440, padding: 0, gap: 0, background: "#0d1220", shadow: "big", radius: 16,
+            animate: "slide-left", delay: 0.2, overflow: "hidden" =>
+          row padding: "12px 16px", gap: 8, style: {border_bottom: "1px solid #1d2638"} =>
+            box width: 11, height: 11, radius: "50%", bg: "#ff5f57"
+            box width: 11, height: 11, radius: "50%", bg: "#febc2e"
+            box width: 11, height: 11, radius: "50%", bg: "#28c840"
+            space grow: true
+            text "~/todo — cobalt", size: 12, color: "#7d8aa5", font: "mono"
+          column padding: 18, gap: 4, min_height: 230 =>
+            script each i, line =>
+              ? i < shown =>
+                text line, font: "mono", size: 13.5, animate: "fade",
+                    color: (? starts_with(line, "$") => "#e7ecf7" | starts_with(line, "✓") => "#4ade80" | _ => "#8f9bb5")
+            ? shown <= len(script) => text "▌", font: "mono", color: "#7ea6ff", animate: "blink"
+
+  ~ ---------- numbers ----------
+  section padding: "0 32px 70px" =>
+    wrap =>
+      grid min: 200, gap: 16 =>
+        stat "Apps shipped", 12, "+3 this year", reveal: true
+        stat "Lines of code", "48k", "+12k", reveal: true, delay: 0.1
+        stat "Happy users", "2,300", "+18%", reveal: true, delay: 0.2
+        stat "Coffee", "∞", "steady", reveal: true, delay: 0.3
+
+  ~ ---------- projects ----------
+  section id: "work", padding: "80px 32px", background: "var(--surface)",
+      style: {border_top: "1px solid var(--line)", border_bottom: "1px solid var(--line)"} =>
+    wrap =>
+      section_title "SELECTED WORK", "Open one. It's live."
+      grid min: 300, gap: 18 =>
+        projects each i, project =>
+          card gap: 12, reveal: true, delay: i % 3 * 0.08, transition: true,
+              hover: {shadow: "big", transform: "translateY(-6px)"} =>
+            row =>
+              box padding: 10, radius: 12,
+                  bg: "color-mix(in srgb, var(--accent) 12%, transparent)",
+                  color: "var(--accent)" =>
+                icon project.icon, size: 22
+              space grow: true
+              badge project.tag, kind: project.kind, size: 11, spacing: 1
+            heading project.title, 3
+            text project.text, color: "var(--muted)", grow: true
+            button "Open", kind: "link", icon: "arrow_right" =>
+              toast "{project.title} would open here"
+
+  ~ ---------- skills ----------
+  section id: "skills", padding: "80px 32px" =>
+    wrap =>
+      section_title "SKILLS", "What I spend my time on"
+      row gap: 24, align: "stretch", wrap: true =>
+        card grow: true, min_width: 320, reveal: true =>
+          subtitle "Hours this month"
+          chart "bar", {Cobalt: 42, Python: 30, JavaScript: 26, Design: 18, Maths: 12},
+              colors: ["#2456e6", "#7c3aed", "#0ea5e9", "#22c55e", "#f59e0b"]
+        card width: 320, reveal: true, delay: 0.1 =>
+          subtitle "Where my time goes"
+          chart "donut", {Building: 55, Learning: 30, Fixing: 15}
+
+  ~ ---------- certificates ----------
+  section padding: "20px 32px 80px" =>
+    wrap =>
+      section_title "CERTIFICATES", "Always learning."
+      grid min: 230, gap: 14 =>
+        certificates each i, cert =>
+          card gap: 6, reveal: true, delay: i * 0.08, hover: {border: "var(--accent)"},
+              transition: true =>
+            icon "trophy", color: "var(--warning)", size: 22
+            text cert[0], bold: true
+            text cert[1], color: "var(--muted)", size: 14
+
+  ~ ---------- contact ----------
+  section id: "contact", padding: "80px 32px",
+      background: "linear-gradient(135deg, #2456e6, #6d28d9)", color: "white" =>
+    wrap =>
+      column max_width: 560, gap: 14, margin: "0 auto", width: "100%" =>
+        heading "Let's build something.", 2, size: 40, weight: 800, align: "center", reveal: true
+        text "Send a message and I'll get back to you.", align: "center", opacity: 0.85
+        input "Your name", bind: contact_name, bg: "rgba(255,255,255,.12)", color: "white",
+            border: "rgba(255,255,255,.3)"
+        textarea "Your message", bind: contact_message, rows: 4, bg: "rgba(255,255,255,.12)",
+            color: "white", border: "rgba(255,255,255,.3)"
+        button "Send message", kind: "big", bg: "white", color: "#2456e6", self: "center",
+            icon: "mail", disabled: trim(contact_name) == "" or trim(contact_message) == "" =>
+          thanks := true
+          confetti
+
+  footer => text "Made with Cobalt · {date()}"
+
+  dialog "Message sent!", bind: thanks =>
+    text "Thanks {contact_name}! This is a demo, so nothing was really sent."
+    button "Close" =>
+      thanks := false
+      contact_name := ""
+      contact_message := ""

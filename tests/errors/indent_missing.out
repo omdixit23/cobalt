@@ -1,0 +1,6 @@
+Syntax error: Expected an indented block after `=>`
+ --> indent_missing.cbt:2:1
+  |
+2 | out "hi"
+  | ^^^
+hint: Indent the lines that belong to it, or put one statement right after `=>`

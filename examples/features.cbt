@@ -1,0 +1,43 @@
+~ What makes Cobalt different
+
+~ 1. LIVE VALUES: `<-` keeps a value updated, like a spreadsheet cell
+price := 20
+tax := 2
+total <- price + tax
+out "total:", total
+price := 50
+out "total after price change:", total
+
+~ 2. TIME TRAVEL: every variable remembers its past
+score := 10
+score := 25
+score := 40
+out "now:", score, "before:", score.before
+out "history:", score.history
+rewind score
+out "after rewind:", score
+rewind score
+out "after another rewind:", score
+
+~ 3. PIPES: pass data from left to right with >>
+[5, 2, 9, 1] >> sort >> map fx x => x * 10 >> out
+
+"  cobalt is fun  " >> trim >> upper >> out
+
+evens := 1..10 >> filter fx n => n % 2 == 0
+out "evens:", evens
+
+~ 4. CHECKS: `?` picks the first case that fits
+fx grade points =>
+  points ? 90..100 => "A"
+         | 80..89 => "B"
+         | 70..79 => "C"
+         | _ => "keep going"
+
+[95, 83, 71, 40] each p => out p, "->", grade p
+
+fx day_type day => day ? "sat", "sun" => "weekend" | _ => "school day"
+out "sun is a", day_type "sun"
+
+~ 5. METHODS: any built-in can go after a dot
+out [3, 1, 2].sort, "hello".upper, [1, 2, 3].sum

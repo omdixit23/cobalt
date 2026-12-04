@@ -1,0 +1,5 @@
+Error: The live value `x` depends on itself
+ --> live_self.cbt:1:6
+  |
+1 | x <- x + 1
+  |      ^

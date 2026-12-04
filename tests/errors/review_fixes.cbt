@@ -1,0 +1,27 @@
+~ Regression checks for bugs found in code review (should all print, no errors)
+a := 1
+a := a + 1
+out "set twice:", a
+x := 5
+? true =>
+  x := x + 1
+  out "inner:", x
+out "x<-1:", x<-1, 3 <-2
+h := {history: 7}
+out "map key wins:", h.history
+l := [1]
+l := [1, 2]
+rewind l
+l.push 9
+l := [0]
+rewind l
+out "rewind copy:", l
+push := "my own push"
+items := [1]
+items.push 2
+out "method still works:", items, push
+out "num:", num("12.5"), num("1e3")
+try =>
+  num "0x10"
+| trap e =>
+  out "caught:", e

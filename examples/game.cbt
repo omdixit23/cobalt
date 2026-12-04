@@ -1,0 +1,42 @@
+~ Catch the coin! Move with the arrow keys.
+x := 150
+y := 150
+coin := [random(20, 280), random(20, 280)]
+score := 0
+best := load "best", 0
+time_left := 30
+
+every 1 => ? time_left > 0 => time_left -= 1
+
+fx move dx, dy =>
+  ? time_left == 0 => give
+  x := clamp x + dx, 15, 285
+  y := clamp y + dy, 15, 285
+  ? abs(x - coin[0]) < 25 and abs(y - coin[1]) < 25 =>
+    score += 1
+    coin := [random(20, 280), random(20, 280)]
+    ? score > best =>
+      best := score
+      save "best", best
+
+window "Coin Catcher", 380x560 =>
+  on_key fx key =>
+    key ? "left", "a" => move(-15, 0)
+        | "right", "d" => move 15, 0
+        | "up", "w" => move 0, -15
+        | "down", "s" => move 0, 15
+  row =>
+    badge "Score {score}"
+    badge "Best {best}", kind: "success"
+    space grow: true
+    badge "{time_left}s", kind: (? time_left < 10 => "danger" | _ => "plain")
+  canvas 300, 300 =>
+    rect 0, 0, 300, 300, color: "#0f1a33"
+    circle coin[0], coin[1], 10, color: "gold", stroke: "orange", thickness: 2
+    circle x, y, 15, color: "#5b8cff"
+    ? time_left == 0 => label 150, 150, "Time's up!", color: "white", size: 28, bold: true
+  ? time_left == 0 =>
+    button "Play again" =>
+      score := 0
+      time_left := 30
+  | _ => text "Use the arrow keys (or W A S D)", color: "gray"

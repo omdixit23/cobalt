@@ -1,0 +1,5 @@
+Syntax error: `_` means "everything else", so it must be the last case
+ --> case_after_else.cbt:4:1
+  |
+4 | | x > 0 => out "c"
+  | ^

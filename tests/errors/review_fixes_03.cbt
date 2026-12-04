@@ -1,0 +1,12 @@
+~ 0.3 review fixes: minus inputs and watchers that re-arm
+out -5, abs -3
+n := 10
+out n -1, n - 1
+w := 0
+on w == 2 =>
+  out "two"
+  w := 5
+w := 2
+w := 2
+w := 1
+w := 2

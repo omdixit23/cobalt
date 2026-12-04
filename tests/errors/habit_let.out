@@ -1,0 +1,6 @@
+Syntax error: `let` is not a Cobalt word
+ --> habit_let.cbt:1:1
+  |
+1 | let score = 10
+  | ^^^
+hint: Cobalt sets values with `:=`, like: x := 5  (or `lock X := 5` for one that never changes)

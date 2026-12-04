@@ -1,0 +1,6 @@
+Error: Too much recursion
+ --> recursion.cbt:1:17
+  |
+1 | fx forever n => forever n + 1
+  |                 ^^^^^^^
+hint: Actions can go 800 calls deep; check that this one stops calling itself
