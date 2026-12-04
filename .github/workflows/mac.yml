@@ -31,7 +31,9 @@ jobs:
           printf 'out 6 * 7\n' > check.cbt
           test "$(dist/cobalt --no-window check.cbt)" = "42"
       - uses: actions/upload-artifact@v4
-        with: { name: cobalt-${{ matrix.arch }}, path: dist/cobalt }
+        with:
+          name: cobalt-${{ matrix.arch }}
+          path: dist/cobalt
 
   package:
     needs: build
@@ -61,7 +63,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: cobalt-pkg, path: cobalt.pkg }
       - name: Attach to the release
-        env: { GH_TOKEN: "${{ github.token }}" }
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           TAG=v$(node -p "require('./package.json').version")
           gh release upload "$TAG" cobalt.pkg --clobber
