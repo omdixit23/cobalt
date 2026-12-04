@@ -1,4 +1,4 @@
-~ Money: track what comes in and goes out, with a budget, charts and undo.
+~ Ledger: track what comes in and goes out, with a budget, charts and undo.
 lock CATEGORIES := ["Food", "Transport", "Bills", "Shopping", "Fun", "Health", "Salary", "Other"]
 lock COLORS := ["#3b82f6", "#06b6d4", "#8b5cf6", "#ec4899", "#f59e0b", "#10b981", "#22c55e", "#94a3b8"]
 
@@ -76,10 +76,10 @@ fx running_balance =>
 
 fx color_of cat => COLORS[find(0..(len(CATEGORIES) - 1), fx i => CATEGORIES[i] == cat) ?? 7]
 
-window "Money", 1100x780, theme: "dark", accent: "#3b82f6", max_width: 1060 =>
+window "Ledger", 1100x780, theme: "dark", accent: "#3b82f6", max_width: 1060 =>
   row =>
     column gap: 2 =>
-      heading "Money", 1, size: 30, weight: 800
+      heading "Ledger", 1, size: 30, weight: 800
       text "This month: {month}", color: "var(--muted)"
     space grow: true
     select ["$", "€", "£", "₹", "¥"], bind: settings.currency, width: 80 => save_all

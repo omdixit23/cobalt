@@ -141,7 +141,7 @@ Run any of these with `cobalt examples/<name>.cbt`.
 | [`fizzbuzz.cbt`](examples/fizzbuzz.cbt) | FizzBuzz with match |
 | [`portfolio.cbt`](examples/portfolio.cbt) | A website-style page |
 | [`studyhub/`](examples/studyhub) | A multi-page app: dashboard, tasks, notes, focus timer |
-| [`money.cbt`](examples/money.cbt) | A money tracker: budget, charts, search and undo with time travel |
+| [`ledger.cbt`](examples/ledger.cbt) | Ledger, a money tracker: budget, charts, search and undo with time travel |
 
 ## Commands
 
