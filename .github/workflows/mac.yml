@@ -53,13 +53,15 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           mkdir -p root/usr/local/bin
           cp cobalt root/usr/local/bin/cobalt
-          pkgbuild --root root --identifier dev.omdixit.cobalt --version "$VERSION" --install-location / cobalt.pkg
+          pkgbuild --root root --identifier dev.omdixit.cobalt --version "$VERSION" --ownership recommended --install-location / cobalt.pkg
       - name: Test the installer
         run: |
           sudo installer -pkg cobalt.pkg -target /
           cobalt --version
           printf 'out 6 * 7\n' > check.cbt
           test "$(cobalt --no-window check.cbt)" = "42"
+          arch -x86_64 cobalt --version
+          test "$(arch -x86_64 cobalt --no-window check.cbt)" = "42"
       - uses: actions/upload-artifact@v4
         with: { name: cobalt-pkg, path: cobalt.pkg }
       - name: Attach to the release
