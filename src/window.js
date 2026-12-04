@@ -132,6 +132,10 @@ function quietBrave(profile) {
 
 function launchBrowser(url, width, height) {
   const browser = findBrowser();
+  // No Chrome, Edge or Brave on a Mac: open the app in the default browser (Safari) as a normal tab.
+  if (!browser && process.platform === 'darwin' && !process.env.COBALT_BROWSER) {
+    try { spawn('open', [url], { detached: true, stdio: 'ignore' }).unref(); return true; } catch { return false; }
+  }
   if (!browser) return false;
   const profile = path.join(os.homedir(), '.cobalt', 'window');
   if (/brave/i.test(browser)) quietBrave(profile);

@@ -1,4 +1,4 @@
-// Builds dist/cobalt.exe: one file that runs Cobalt programs without Node installed.
+// Builds dist/cobalt.exe (dist/cobalt on Mac/Linux): one file that runs Cobalt programs without Node installed.
 // Steps: bundle src/*.js into one script, turn it into a Node "single executable" blob,
 // copy node.exe, give it the Cobalt icon, and inject the blob with postject.
 import fs from 'node:fs';
@@ -65,5 +65,10 @@ if (!fs.existsSync(postject)) {
   console.error('postject is missing. Install it with:\n  npm install --prefix tools/.postject postject@1.0.0-alpha.6');
   process.exit(1);
 }
-execFileSync(process.execPath, [postject, exe, 'NODE_SEA_BLOB', blobPath, '--sentinel-fuse', 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2'], { stdio: 'inherit' });
+// On a Mac, node's own signature must come off before the blob goes in, and a new (ad-hoc) one on after,
+// or macOS refuses to run the file.
+const mac = process.platform === 'darwin';
+if (mac) execFileSync('codesign', ['--remove-signature', exe], { stdio: 'inherit' });
+execFileSync(process.execPath, [postject, exe, 'NODE_SEA_BLOB', blobPath, '--sentinel-fuse', 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2', ...(mac ? ['--macho-segment-name', 'NODE_SEA'] : [])], { stdio: 'inherit' });
+if (mac) execFileSync('codesign', ['--sign', '-', exe], { stdio: 'inherit' });
 console.log(`built ${path.relative(root, exe)} (${(fs.statSync(exe).size / 1048576).toFixed(1)} MB)`);

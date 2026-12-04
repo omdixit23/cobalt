@@ -1,0 +1,67 @@
+# Builds cobalt.pkg for Mac (Apple Silicon and Intel in one file), tests it on a real Mac,
+# and attaches it to the GitHub release for the current version.
+name: Mac build
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { os: macos-15, arch: arm64 }
+          - { os: macos-15-intel, arch: x64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm test
+      - run: npm install --prefix tools/.postject postject@1.0.0-alpha.6
+      - run: node tools/build-exe.mjs
+      - name: Test the built file
+        run: |
+          dist/cobalt --version
+          printf 'out 6 * 7\n' > check.cbt
+          test "$(dist/cobalt --no-window check.cbt)" = "42"
+      - uses: actions/upload-artifact@v4
+        with: { name: cobalt-${{ matrix.arch }}, path: dist/cobalt }
+
+  package:
+    needs: build
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: parts }
+      - name: Join both into one file
+        run: |
+          lipo -create -output cobalt parts/cobalt-arm64/cobalt parts/cobalt-x64/cobalt
+          codesign --force --sign - cobalt
+          chmod +x cobalt
+          lipo -archs cobalt
+      - name: Make the installer
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir -p root/usr/local/bin
+          cp cobalt root/usr/local/bin/cobalt
+          pkgbuild --root root --identifier dev.omdixit.cobalt --version "$VERSION" --install-location / cobalt.pkg
+      - name: Test the installer
+        run: |
+          sudo installer -pkg cobalt.pkg -target /
+          cobalt --version
+          printf 'out 6 * 7\n' > check.cbt
+          test "$(cobalt --no-window check.cbt)" = "42"
+      - uses: actions/upload-artifact@v4
+        with: { name: cobalt-pkg, path: cobalt.pkg }
+      - name: Attach to the release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          TAG=v$(node -p "require('./package.json').version")
+          gh release upload "$TAG" cobalt.pkg --clobber
