@@ -10,12 +10,13 @@
 <p align="center">
   <a href="https://github.com/omdixit23/cobalt/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/omdixit23/cobalt?color=2456e6"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2456e6"></a>
-  <img alt="Windows" src="https://img.shields.io/badge/platform-Windows-2456e6">
+  <img alt="Windows and Mac" src="https://img.shields.io/badge/platform-Windows%20%7C%20Mac-2456e6">
   <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-0-2456e6">
 </p>
 
 <p align="center">
-  <a href="https://github.com/omdixit23/cobalt/releases/latest/download/cobalt.exe"><b>Download cobalt.exe</b></a> ·
+  <a href="https://github.com/omdixit23/cobalt/releases/latest/download/cobalt.exe"><b>Download for Windows</b></a> ·
+  <a href="https://github.com/omdixit23/cobalt/releases/latest/download/cobalt.pkg"><b>Download for Mac</b></a> ·
   <a href="https://cobalt.omdixit.workers.dev">Website</a> ·
   <a href="DOCS.md">Read the docs</a> ·
   <a href="examples">See the examples</a>
@@ -55,6 +56,14 @@ These four lines are a whole app. Run them and a window opens, and the number up
 - the Cobalt icon on `.cbt` files, so double-clicking one runs it
 
 Check it worked: open a **new** terminal and run `cobalt --version`.
+
+**Mac:** download [cobalt.pkg](https://github.com/omdixit23/cobalt/releases/latest/download/cobalt.pkg) (macOS 13.5 or newer, Apple Silicon or Intel). It isn't signed with a paid Apple account, so the first time:
+
+1. Double-click `cobalt.pkg` and click **Done** at the warning.
+2. Open **System Settings → Privacy & Security**, scroll to Security, click **Open Anyway** and type your password.
+3. Double-click `cobalt.pkg` again, click **Open Anyway** and follow the installer.
+
+Check it worked: open Terminal and run `cobalt --version`. App windows open in Chrome, Edge or Brave, or in Safari as a tab.
 
 **From source** (needs Node.js 18 or newer):
 
@@ -168,7 +177,7 @@ src/window.js       opens the app window and keeps it in sync
 src/cli.js          the cobalt command and the interactive mode
 ```
 
-`cobalt.exe` is a [Node.js single executable application](https://nodejs.org/api/single-executable-applications.html): Node.js and Cobalt packed into one file. Build it with `node tools/build-exe.mjs` (it needs `npm install --prefix tools/.postject postject@1.0.0-alpha.6`).
+`cobalt.exe` is a [Node.js single executable application](https://nodejs.org/api/single-executable-applications.html): Node.js and Cobalt packed into one file. Build it with `node tools/build-exe.mjs` (on a Mac this makes `dist/cobalt`; `cobalt.pkg` is built by `.github/workflows/mac.yml`) (it needs `npm install --prefix tools/.postject postject@1.0.0-alpha.6`).
 
 Run all the tests with `npm test`. That covers every example, every error case, the app checks and every docs example.
 
