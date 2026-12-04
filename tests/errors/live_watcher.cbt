@@ -1,0 +1,7 @@
+~ Regression: a watcher on a live value built with an action used to crash with "depends on itself".
+xs := [1, 2, 3]
+a <- filter xs, fx e => e > 1
+b <- sum a
+on b > 100 => out "big"
+xs := [500]
+out b

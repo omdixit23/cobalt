@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- New example: `money.cbt`, a money tracker with a budget, charts, search and undo.
+- Fixed: a watcher (`on`) on a live value that uses an action no longer fails with "depends on itself".
+
 ## 0.3.0
 
 - Cobalt now has its own syntax: `:=`, `<-`, `=>`, `>>` and `?`, with indentation for blocks.

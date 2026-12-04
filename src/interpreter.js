@@ -299,7 +299,8 @@ export class Interpreter {
 
   // Runs each `on condition => ...` block at the moment its condition turns true.
   checkWatchers() {
-    if (!this.watchers.length || this.checkingWatchers) return;
+    // not while a live value is mid-calculation (an action inside it runs statements)
+    if (!this.watchers.length || this.checkingWatchers || this.liveDepth > 0) return;
     this.checkingWatchers = true;
     try {
       for (const watcher of this.watchers) {
@@ -407,10 +408,12 @@ export class Interpreter {
     if (!slot.live) return slot.value;
     if (slot.computing) throw this.errorAt(node, `The live value \`${name}\` depends on itself`);
     slot.computing = true;
+    this.liveDepth = (this.liveDepth ?? 0) + 1;
     try {
       return this.evaluate(slot.live.expression, slot.live.env);
     } finally {
       slot.computing = false;
+      this.liveDepth--;
     }
   }
 

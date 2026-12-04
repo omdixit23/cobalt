@@ -42,6 +42,7 @@ These four lines are a whole app. Run them and a window opens, and the number up
 - [Examples](#examples)
 - [Commands](#commands)
 - [How it works](#how-it-works)
+- [Why I made Cobalt](#why-i-made-cobalt)
 - [Contributing](#contributing)
 - [License](#license)
 
@@ -140,6 +141,7 @@ Run any of these with `cobalt examples/<name>.cbt`.
 | [`fizzbuzz.cbt`](examples/fizzbuzz.cbt) | FizzBuzz with match |
 | [`portfolio.cbt`](examples/portfolio.cbt) | A website-style page |
 | [`studyhub/`](examples/studyhub) | A multi-page app: dashboard, tasks, notes, focus timer |
+| [`money.cbt`](examples/money.cbt) | A money tracker: budget, charts, search and undo with time travel |
 
 ## Commands
 
@@ -168,6 +170,12 @@ src/cli.js          the cobalt command and the interactive mode
 `cobalt.exe` is a [Node.js single executable application](https://nodejs.org/api/single-executable-applications.html): Node.js and Cobalt packed into one file. Build it with `node tools/build-exe.mjs` (it needs `npm install --prefix tools/.postject postject@1.0.0-alpha.6`).
 
 Run all the tests with `npm test`. That covers every example, every error case, the app checks and every docs example.
+
+## Why I made Cobalt
+
+Most languages people use to build apps and websites felt too complicated to understand if you are just starting out. I wanted a language that someone who has never coded could pick up and actually build something with. Cobalt is that: a few symbols, plain words, and apps without the setup.
+
+**Om Dixit**, student developer, 14
 
 ## Contributing
 
