@@ -762,7 +762,7 @@ class Parser {
       }
     });
     if (this.isType('dedent')) this.next();
-    return this.expressionStatement(this.node('Match', keyword, { subject, cases, breakable: true }));
+    return this.expressionStatement(this.node('Match', keyword, { subject, cases, breakable: true, fallthrough: keyword.value === 'switch' }));
   }
 
   expressionStatement(expression) {

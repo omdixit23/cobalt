@@ -1,6 +1,6 @@
 {
   "name": "cobalt-lang",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Cobalt: a simple programming language with live values, time travel, pipes and match.",
   "type": "module",
   "bin": { "cobalt": "src/cli.js" },

@@ -1,0 +1,40 @@
+switch (1) {
+  case 1:
+    print("one")
+  case 2:
+    print("two")
+    break
+  case 3:
+    print("three")
+}
+switch (9) {
+  default:
+    print("default")
+  case 1:
+    print("falls into one")
+}
+function day(n) {
+  switch (n) {
+    case 0: return "Sun"
+    case 6: return "Sat"
+    default: return "weekday"
+  }
+}
+print(day(6), day(3))
+x = 2
+match x:
+    case 1:
+        print("py one")
+    case 2:
+        print("py two")
+    case 3:
+        print("py three")
+let fns = []
+for (let i = 0; i < 3; i++) { fns.push(() => i) }
+print(fns.map(f => f()))
+let t = 0
+for (let i = 0; i < 5; i++) {
+  if (i == 3) break
+  t += i
+}
+print(t)

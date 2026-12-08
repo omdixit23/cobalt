@@ -15,7 +15,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import crypto from 'node:crypto';
 
-const VERSION = '0.6.0';
+const VERSION = '0.6.1';
 // Inside the standalone cobalt.exe, node:sea gives access to files packed into it (the installer).
 const sea = (() => { try { const s = createRequire(process.execPath)('node:sea'); return s.isSea() ? s : null; } catch { return null; } })();
 const installedBin = path.join(process.env.LOCALAPPDATA ?? '', 'Cobalt', 'bin');

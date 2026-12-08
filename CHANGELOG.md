@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.1
+
+- JavaScript `switch` now runs on into the cases below until `break`, like JavaScript.
+- `for (let i = 0; ...)` gives each pass its own `i`, so functions made in the loop keep their own value.
+- One-line blocks like `function f() { a; b }` run correctly, and `"${x}"` in normal text keeps its `.
+- The web server answers a bad request with 400 instead of stopping.
+- Fixed the cobalt.exe build.
+
 ## 0.6.0
 
 - Code written JavaScript- or Python-style now runs: `if`/`else`, `for`, `while`, `function`/`def`, arrows and lambdas, `let`/`const`, `return`, `switch`/`match`, `try`/`catch`, `{ }` and `:` blocks, `//` and `#` comments, `'` and backtick strings, `print`, `console.log` and their usual built-ins.

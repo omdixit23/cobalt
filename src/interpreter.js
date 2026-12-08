@@ -481,9 +481,14 @@ export class Interpreter {
   execCFor(node, env) {
     const loopEnv = new Env(env);
     if (node.init) this.exec(node.init, loopEnv);
-    while (!node.test || isTruthy(this.evaluate(node.test, loopEnv))) {
-      if (this.runLoopBody(node.body, new Env(loopEnv)) === 'break') break;
-      if (node.update) this.exec(node.update, loopEnv);
+    let iterEnv = loopEnv;
+    while (!node.test || isTruthy(this.evaluate(node.test, iterEnv))) {
+      if (this.runLoopBody(node.body, new Env(iterEnv)) === 'break') break;
+      // like JS `let`: each pass gets its own copy of the loop names, so functions made inside keep that pass's value
+      const next = new Env(env);
+      for (const [name, slot] of iterEnv.slots) next.slots.set(name, { ...slot, history: [...slot.history] });
+      iterEnv = next;
+      if (node.update) this.exec(node.update, iterEnv);
     }
   }
 
@@ -1069,6 +1074,17 @@ export class Interpreter {
       }
     }
     const subject = this.evaluate(node.subject, env);
+    if (node.fallthrough) {
+      // JS `switch`: start at the matching case (or `default`) and run on into the cases below until `break`
+      const isDefault = (c) => c.patterns.every((p) => p.type === 'Wildcard');
+      let start = node.cases.findIndex((c) => !isDefault(c) && c.patterns.some((p) => this.matches(p, subject, env)));
+      if (start < 0) start = node.cases.findIndex(isDefault);
+      if (start < 0) return null;
+      const caseEnv = new Env(env);
+      let result = null;
+      for (const matchCase of node.cases.slice(start)) result = this.execBlock(matchCase.body, caseEnv);
+      return result;
+    }
     for (const matchCase of node.cases) {
       if (matchCase.patterns.some((pattern) => this.matches(pattern, subject, env))) {
         return this.execBlock(matchCase.body, new Env(env));
