@@ -189,6 +189,13 @@ export function tokenize(source, startLine = 1, startCol = 1) {
         tokens[tokens.length - 1].synthetic = true;
       }
       if (nextCode()[0] === '}') push('keyword', 'nil', tokLine, tokCol, 1);
+      else if (closesOnLine()) {
+        // `{ a; b }` on one line: indent it like a real block so `;` splits statements inside it
+        brackets[brackets.length - 1].inline = true;
+        push('newline', '\n', tokLine, tokCol, 1);
+        indents.push(indents[indents.length - 1] + '\u0000');
+        push('indent', '', tokLine, tokCol, 1);
+      }
       continue;
     }
     if (op === '(' || op === '[' || op === '{') brackets.push({ op, line: tokLine, col: tokCol });
@@ -197,6 +204,11 @@ export function tokenize(source, startLine = 1, startCol = 1) {
       const want = { '(': ')', '[': ']', '{': '}' };
       if (!open) fail(`This \`${op}\` has nothing to close`, null, 1, { line: tokLine, col: tokCol });
       if (want[open.op] !== op) fail(`Expected \`${want[open.op]}\` to close the \`${open.op}\` but found \`${op}\``, null, 1, { line: tokLine, col: tokCol });
+      if (open.inline) {
+        if (tokens[tokens.length - 1].type !== 'newline') push('newline', '\n', tokLine, tokCol, 1);
+        indents.pop();
+        push('dedent', '', tokLine, tokCol, 1);
+      }
       if (open.block) continue;
     }
     push('op', op, tokLine, tokCol, op.length);
@@ -309,6 +321,19 @@ export function tokenize(source, startLine = 1, startCol = 1) {
   }
 
   // Only spaces or a comment until the end of the line?
+  // Is the `{` just read closed later on this same line?
+  function closesOnLine() {
+    let depth = 1, quote = null;
+    for (let at = pos; at < source.length && source[at] !== '\n'; at++) {
+      const ch = source[at];
+      if (quote) { if (ch === '\\') at++; else if (ch === quote) quote = null; continue; }
+      if (ch === '"' || ch === "'" || ch === '`') quote = ch;
+      else if (ch === '{') depth++;
+      else if (ch === '}' && --depth === 0) return true;
+    }
+    return false;
+  }
+
   function endsLine() {
     let at = pos;
     while (source[at] === ' ' || source[at] === '\t' || source[at] === '\r') at++;
@@ -385,7 +410,7 @@ export function tokenize(source, startLine = 1, startCol = 1) {
         text += map[escaped];
         continue;
       }
-      if (ch === '$' && peek() === '{') continue; // JS `${name}` works like {name}
+      if (ch === '$' && peek() === '{' && quote === '`') continue; // JS `${name}` works like {name}
       if (ch === '{' && peek() === '{') { advance(); text += '{'; continue; } // Python `{{` is a real brace
       if (ch === '}' && peek() === '}') { advance(); text += '}'; continue; }
       if (ch === '{' && (peek() === '}' || peek() === '\n')) { text += ch; continue; } // `{}` stays as text

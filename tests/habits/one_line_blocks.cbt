@@ -1,0 +1,13 @@
+function h() { print("a"); print("b") }
+print("start")
+h()
+if (false) { print("x"); print("y") }
+function g() { let v = 2; return v + 1 }
+print(g())
+let t = 0
+for (let i = 0; i < 3; i++) { t += i; t += 1 }
+print(t)
+if (t > 100) { print("big") } else { print("small"); print("ok") }
+price := 5
+out "Cost: ${price}"
+console.log(`n=${price}`)
