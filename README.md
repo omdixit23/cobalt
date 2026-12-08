@@ -41,6 +41,8 @@ These four lines are a whole app. Run them and a window opens, and the number up
 - [The five symbols](#the-five-symbols)
 - [A quick tour](#a-quick-tour)
 - [Apps](#apps)
+- [JavaScript and Python habits](#javascript-and-python-habits)
+- [Standard library](#standard-library)
 - [Examples](#examples)
 - [Commands](#commands)
 - [How it works](#how-it-works)
@@ -132,6 +134,39 @@ Add a `window` block and your program becomes an app. The block runs again whene
 - **Extras:** `toast`, `confetti`, `speak`, `copy`, timers, and `save` / `load` to keep data between runs
 - **Bigger apps:** split one app across files with `use "pages.cbt"`
 
+## JavaScript and Python habits
+
+Code written JavaScript- or Python-style runs as it is, so you (or a chatbot) can write it the way you already know:
+
+```cobalt
+const prices = [3, 8, 12];
+let total = 0;
+for (const p of prices) {
+  if (p > 5) total += p;
+}
+console.log(`total: ${total}`);
+
+def grade(score):
+    return "A" if score >= 90 else "B"
+print([grade(s) for s in [95, 70]])
+```
+
+Classes (`extends`, `super`, `static`), enums, modules (`import` / `export`), destructuring, spread, comprehensions, slices and `async` / `await` all work. See [DOCS.md](DOCS.md#19-coming-from-other-languages).
+
+## Standard library
+
+Import a module by name: `fs`, `path`, `os`, `time`, `random`, `json`, `csv`, `regex`, `http` (requests and a web server), `db` (SQLite), `crypto` (password hashing, JWT, hashes, UUIDs), `template`, `validate`, `zip`, `log` and `cache`.
+
+```cobalt
+import db
+users := db.open(":memory:")
+users.run("CREATE TABLE users (name TEXT)")
+users.insert("users", {name: "Ada"})
+out users.one("SELECT * FROM users").name
+```
+
+A REST API with a database is about ten lines: see [DOCS.md](DOCS.md#standard-library).
+
 ## Examples
 
 Run any of these with `cobalt examples/<name>.cbt`.
@@ -159,6 +194,9 @@ Run any of these with `cobalt examples/<name>.cbt`.
 |---|---|
 | `cobalt file.cbt` | run a program (apps open in their own window) |
 | `cobalt file.cbt --no-window` | run it in the terminal instead |
+| `cobalt new my-app` | make a project folder with a starter app and a test |
+| `cobalt test` | run the tests (files named `*_test.cbt`) |
+| `cobalt check` / `cobalt fmt` | find mistakes without running / tidy the spacing |
 | `cobalt` | interactive mode: type code, see results (`exit` to leave) |
 | `cobalt --install` | install or update Cobalt on this PC |
 | `cobalt --version` / `--help` | show the version / help |
