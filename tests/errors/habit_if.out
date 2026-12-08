@@ -1,6 +1,1 @@
-Syntax error: `if` is not a Cobalt word
- --> habit_if.cbt:2:1
-  |
-2 | if age > 10 {
-  | ^^
-hint: Cobalt checks with `?`, like: ? age >= 18 => out "adult" | _ => out "kid"
+big

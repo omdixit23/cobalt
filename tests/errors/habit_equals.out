@@ -1,6 +1,6 @@
-Syntax error: `=` is not used in Cobalt
+Syntax error: Expected `=>` after the check but found `=`
  --> habit_equals.cbt:2:5
   |
 2 | ? x = 2 => out "two"
   |     ^
-hint: To set a value write `x := 5`; to compare write `==`; named inputs use `:`, like size: 10
+hint: Like: ? age >= 18 => out "adult" | _ => out "kid"

@@ -379,6 +379,8 @@ export function createUiBuiltins(interp, session) {
 
   for (const [name, spec] of Object.entries(ELEMENTS)) {
     define(name, ['...'], usageFor(name, spec), (args, node, options) => {
+      const core = interp.coreTable?.[name]; // outside a window, `list(...)` / `input(...)` mean the everyday ones
+      if (!session.building && core && (name === 'list' || name === 'input')) return core.run(args, node, options.size && !core.acceptsOptions ? new Map() : options);
       if (name === 'input' && !session.building) {
         throw new BuiltinError('makes a text box inside a window', 'To ask a question, use: name := in "Your name?"');
       }

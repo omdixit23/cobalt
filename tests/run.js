@@ -18,6 +18,9 @@ const cases = [
   ...fs.readdirSync(path.join(root, 'tests', 'errors')).filter((f) => f.endsWith('.cbt')).map((f) => ({
     name: `errors/${f}`, file: path.join(root, 'tests', 'errors', f), expected: path.join(root, 'tests', 'errors', f.replace('.cbt', '.out')),
   })),
+  ...fs.readdirSync(path.join(root, 'tests', 'habits')).filter((f) => f.endsWith('.cbt')).map((f) => ({
+    name: `habits/${f}`, file: path.join(root, 'tests', 'habits', f), expected: path.join(root, 'tests', 'habits', f.replace('.cbt', '.out')),
+  })),
   { name: 'repl', input: 'x := 2\nx * 21\nfx sq n =>\n  n * n\n\nsq 9\nout "hi"\nlet y = 1\nexit\n', expected: path.join(root, 'tests', 'expected', 'repl.out') },
 ];
 

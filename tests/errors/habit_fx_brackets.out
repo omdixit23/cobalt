@@ -1,6 +1,0 @@
-Syntax error: Cobalt lists inputs without brackets
- --> habit_fx_brackets.cbt:1:7
-  |
-1 | fx add(a, b) => a + b
-  |       ^
-hint: Like: fx add a, b => ...

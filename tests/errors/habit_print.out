@@ -1,6 +1,1 @@
-Error: `print` is not defined
- --> habit_print.cbt:1:1
-  |
-1 | print("hi")
-  | ^^^^^
-hint: Cobalt shows things with `out`, like: out "Hi {name}"
+hi

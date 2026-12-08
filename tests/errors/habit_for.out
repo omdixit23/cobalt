@@ -1,6 +1,3 @@
-Syntax error: `for` is not a Cobalt word
- --> habit_for.cbt:1:1
-  |
-1 | for i in 1..3 {
-  | ^^^
-hint: Cobalt goes through a list with `each`, like: scores each s => out s
+1
+2
+3

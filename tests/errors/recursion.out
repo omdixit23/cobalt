@@ -3,4 +3,4 @@ Error: Too much recursion
   |
 1 | fx forever n => forever n + 1
   |                 ^^^^^^^
-hint: Actions can go 800 calls deep; check that this one stops calling itself
+hint: Actions can go 600 calls deep; check that this one stops calling itself

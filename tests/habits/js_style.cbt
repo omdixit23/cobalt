@@ -1,0 +1,84 @@
+// A program written the way a chatbot writes JavaScript
+const TAX = 0.2;
+let items = [
+  { name: "apple", price: 1.5, qty: 4 },
+  { name: "bread", price: 3, qty: 1 },
+  { name: 'milk', price: 2.25, qty: 2 },
+];
+
+function total(list) {
+  let sum = 0;
+  for (const item of list) {
+    sum += item.price * item.qty;
+  }
+  return sum;
+}
+
+/* block
+   comment */
+const subtotal = total(items);
+console.log(`Subtotal: ${subtotal}`);
+console.log("With tax:", (subtotal * (1 + TAX)).toFixed(2));
+
+for (let i = 0; i < items.length; i++) {
+  if (items[i].qty > 1 && items[i].price < 2) {
+    console.log(i, items[i].name, "is cheap");
+  } else if (items[i].qty === 1) {
+    console.log(i, items[i].name, "single");
+  } else {
+    console.log(i, items[i].name);
+  }
+}
+
+const names = items.map(x => x.name.toUpperCase());
+console.log(names.join(", "));
+const pricey = items.filter((it) => it.price > 2).map(it => it.name);
+console.log(pricey);
+const sum = [1, 2, 3, 4].reduce((a, b) => a + b, 0);
+console.log(sum);
+
+let count = 0;
+while (count < 3) {
+  count++;
+}
+console.log("count", count);
+
+const grade = (score) => {
+  if (score >= 90) return "A";
+  if (score >= 80) return "B";
+  return "C";
+};
+console.log(grade(95), grade(85), grade(10));
+
+function describe(n) {
+  switch (n) {
+    case 1:
+      return "one";
+    case 2:
+    case 3:
+      return "two or three";
+    default:
+      return "many";
+  }
+}
+console.log(describe(1), describe(3), describe(9));
+
+try {
+  throw new Error("boom");
+} catch (e) {
+  console.log("caught:", e.message);
+} finally {
+  console.log("cleanup");
+}
+
+const label = count > 2 ? "big" : "small";
+console.log(label);
+const nums = [5, 3, 9, 1];
+nums.sort((a, b) => a - b);
+console.log(nums, nums.includes(9), !nums.includes(7));
+const user = { name: "Ada", age: 36 };
+console.log(Object.keys(user), user?.name, JSON.stringify(user));
+console.log(Math.max(...[1]) , Math.floor(7 / 2), 7 // 2
+);
+let x = null;
+console.log(x ?? "default", typeof "hi", 0x1f, 1e3);

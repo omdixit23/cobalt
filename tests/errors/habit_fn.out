@@ -1,6 +1,0 @@
-Syntax error: `fn` is not a Cobalt word
- --> habit_fn.cbt:1:1
-  |
-1 | fn add(a, b) {
-  | ^^
-hint: Cobalt makes actions with `fx`, like: fx square n => n * n

@@ -1,6 +1,1 @@
-Syntax error: `&&` is not a Cobalt operator
- --> wrong_operator.cbt:2:5
-  |
-2 | ? a && a => out 1
-  |     ^^
-hint: Cobalt uses the word `and`
+1

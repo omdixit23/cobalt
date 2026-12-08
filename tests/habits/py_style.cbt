@@ -1,0 +1,65 @@
+# A program written the way a chatbot writes Python
+import_note = "no imports needed"
+
+def greet(name, greeting="Hello"):
+    """Say hi."""
+    return f"{greeting}, {name}!"
+
+print(greet("Sam"))
+print(greet("Kai", greeting="Hey"))
+
+scores = {"ada": 91, "bob": 78, "cy": 85}
+for name, score in scores.items():
+    if score >= 90:
+        print(name, "A")
+    elif score >= 80:
+        print(name, "B")
+    else:
+        print(name, "C")
+
+squares = list(map(lambda x: x * x, range(5)))
+print(squares)
+evens = [n for n in range(10)] if False else list(filter(lambda n: n % 2 == 0, range(10)))
+print(evens, len(evens), sum(evens))
+
+for i, word in enumerate(["a", "b"]):
+    print(i, word)
+
+words = "the quick brown fox".split()
+print(" ".join(reversed(words)), words[0].upper(), "fox" in words, "cat" not in words)
+
+total = 0
+n = 5
+while n > 0:
+    total += n
+    n -= 1
+print("total", total)
+
+try:
+    raise ValueError("bad value")
+except ValueError as e:
+    print("caught", e.message)
+
+value = None
+if value is None:
+    print("nothing")
+result = "yes" if total > 10 else "no"
+print(result, True, False)
+
+def fact(n: int) -> int:
+    if n <= 1:
+        return 1
+    return n * fact(n - 1)
+print(fact(10))
+
+items = [3, 1, 2]
+items.append(5)
+items.sort(reverse=True)
+print(items, max(items), min(items), sorted(items))
+data = {"x": 1}
+print(data.get("y", 0), data.get("x"))
+
+if __name__ == "__main__":
+    print("main done")
+nums = [0, 1, 2, 3, 4, 5]
+print(nums[1:3], nums[:2], nums[-2:], nums[::-1], nums[::2], "hello"[1:4])

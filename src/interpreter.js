@@ -5,11 +5,11 @@ import { parse } from './parser.js';
 import { CobaltError, hintForName } from './errors.js';
 import { createBuiltins, programFile } from './builtins.js';
 import {
-  CobaltFunction, Builtin, Binding, BuiltinError, isTruthy, deepEqual, describeValue, stringify, snapshot,
+  CobaltFunction, Builtin, Binding, BuiltinError, isTruthy, deepEqual, describeValue, stringify, snapshot, typeName,
 } from './values.js';
 
 const MAX_HISTORY = 1000; // ponytail: fixed cap on remembered values per variable; make configurable if someone needs more
-const MAX_CALL_DEPTH = 800; // ponytail: stays below Node's own stack limit; a bytecode VM would lift this
+const MAX_CALL_DEPTH = 600; // ponytail: stays below Node's own stack limit; a bytecode VM would lift this
 const MAX_SIZE = 10_000_000; // ponytail: hard cap on built lists/text so a typo can't eat all memory
 
 // Counts items including those in nested lists, so `[big] * n` can't slip past MAX_SIZE.
@@ -35,6 +35,8 @@ function canCallBare(value) {
   if (value instanceof CobaltFunction) return value.params.every((param) => param.fallback);
   return value instanceof Builtin && value.minArgs === 0;
 }
+
+const IN_PLACE = new Set(['sort', 'reverse']);
 
 class ReturnSignal { constructor(value) { this.value = value; } }
 class BreakSignal { constructor(node) { this.node = node; } }
@@ -78,6 +80,7 @@ export class Interpreter {
     this.watchers = []; // `on condition => ...` blocks
     this.builtins = new Map(); // kept separately so `list.push(x)` works even if the user reuses the name `push`
     const core = createBuiltins(this);
+    this.coreTable = core;
     this.coreNames = new Set(Object.keys(core)); // these also work as `list.name` without brackets
     const all = { ...core, ...(extraBuiltins ? extraBuiltins(this) : {}) };
     for (const [name, value] of Object.entries(all)) {
@@ -107,7 +110,10 @@ export class Interpreter {
 
   toError(signal) {
     if (signal instanceof CobaltError) return signal;
-    if (signal instanceof ThrowSignal) return this.errorAt(signal.node, stringify(signal.value), null, 'Uncaught error');
+    if (signal instanceof ThrowSignal) {
+      const message = signal.value instanceof Map && signal.value.has('message') ? signal.value.get('message') : signal.value;
+      return this.errorAt(signal.node, stringify(message), null, 'Uncaught error');
+    }
     if (signal instanceof BreakSignal) return this.errorAt(signal.node, '`stop` can only be used inside a loop');
     if (signal instanceof ContinueSignal) return this.errorAt(signal.node, '`skip` can only be used inside a loop');
     if (signal instanceof ReturnSignal) return new CobaltError('`give` can only be used inside an action (fx)');
@@ -179,7 +185,7 @@ export class Interpreter {
         const { expression } = node;
         let result = this.evaluate(expression, env);
         // a name on its own line runs it: `confetti`
-        if ((expression.type === 'Identifier' || expression.type === 'Member') && canCallBare(result)) {
+        if (!node.quiet && (expression.type === 'Identifier' || expression.type === 'Member') && canCallBare(result)) {
           result = this.callFunction(result, [], expression, expression);
         }
         this.checkWatchers();
@@ -190,8 +196,14 @@ export class Interpreter {
         this.checkWatchers();
         return null;
       case 'Loop':
-        this.execLoop(node, env);
+        if (node.truthy) this.execWhile(node, env);
+        else this.execLoop(node, env);
         return null;
+      case 'CFor':
+        this.execCFor(node, env);
+        return null;
+      case 'Block':
+        return this.execBlock(node.body, env);
       case 'On': {
         const watcher = { node, env, was: false };
         this.watchers = [...this.watchers.filter((w) => w.node !== node), watcher];
@@ -287,6 +299,24 @@ export class Interpreter {
     }
   }
 
+  // `while cond { }` / `do { } while cond`: any value can be the condition.
+  execWhile(node, env) {
+    if (node.post && this.runLoopBody(node.body, new Env(env)) === 'break') return;
+    while (isTruthy(this.evaluate(node.test, env))) {
+      if (this.runLoopBody(node.body, new Env(env)) === 'break') break;
+    }
+  }
+
+  // `for (let i = 0; i < n; i++) { }`
+  execCFor(node, env) {
+    const loopEnv = new Env(env);
+    if (node.init) this.exec(node.init, loopEnv);
+    while (!node.test || isTruthy(this.evaluate(node.test, loopEnv))) {
+      if (this.runLoopBody(node.body, new Env(loopEnv)) === 'break') break;
+      if (node.update) this.exec(node.update, loopEnv);
+    }
+  }
+
   // A watcher whose condition errors is dropped, so the error shows once instead of after every line.
   watcherTest(watcher) {
     try {
@@ -336,6 +366,7 @@ export class Interpreter {
 
   execFor(node, env) {
     const iterable = this.evaluate(node.iterable, env);
+    if (node.unpack) return this.execForIn(node, iterable, env);
     let pairs;
     if (Array.isArray(iterable)) pairs = iterable.map((value, index) => [index, value]);
     else if (typeof iterable === 'string') pairs = [...iterable].map((ch, index) => [index, ch]);
@@ -356,7 +387,35 @@ export class Interpreter {
     }
   }
 
+  // `for x in items` / `for k, v in pairs` / `for (const [k, v] of entries)`: values, or keys of a map.
+  execForIn(node, iterable, env) {
+    let items;
+    if (Array.isArray(iterable)) items = iterable;
+    else if (typeof iterable === 'string') items = [...iterable];
+    else if (iterable instanceof Map) items = node.names.length > 1 ? [...iterable.entries()] : [...iterable.keys()];
+    else if (typeof iterable === 'number' && Number.isInteger(iterable) && iterable >= 0) items = Array.from({ length: iterable }, (_, i) => i);
+    else throw this.errorAt(node.iterable, `Can't loop over ${describeValue(iterable)}`);
+    for (let index = 0; index < items.length; index++) {
+      const item = items[index];
+      const loopEnv = new Env(env);
+      if (node.names.length === 1) loopEnv.slots.set(node.names[0], newSlot(item));
+      else {
+        const parts = Array.isArray(item) ? item : [index, item];
+        node.names.forEach((name, i) => loopEnv.slots.set(name, newSlot(parts[i] ?? null)));
+      }
+      if (this.runLoopBody(node.body, loopEnv) === 'break') break;
+    }
+  }
+
   execTry(node, env) {
+    if (node.finalizer) {
+      try {
+        return this.execTry({ ...node, finalizer: null }, env);
+      } finally {
+        this.execBlock(node.finalizer, new Env(env));
+      }
+    }
+    if (!node.handler) return this.execBlock(node.body, new Env(env));
     try {
       return this.execBlock(node.body, new Env(env));
     } catch (signal) {
@@ -468,9 +527,24 @@ export class Interpreter {
       case 'Identifier':
         return this.readSlot(this.findSlot(node.name, node, env), node.name, node);
       case 'List':
-        return node.items.map((item) => this.evaluate(item, env));
-      case 'Map':
-        return new Map(node.entries.map(({ key, value }) => [key, this.evaluate(value, env)]));
+        return node.items.flatMap((item) => (item.type === 'Spread' ? this.spreadItems(this.evaluate(item.value, env), item) : [this.evaluate(item, env)]));
+      case 'Map': {
+        const map = new Map();
+        for (const entry of node.entries) {
+          if (entry.spread) {
+            const other = this.evaluate(entry.spread, env);
+            if (!(other instanceof Map)) throw this.errorAt(entry.spread, `Can only spread a map into a map, not ${describeValue(other)}`);
+            for (const [k, v] of other) map.set(k, v);
+          } else {
+            map.set(entry.keyExpr ? stringify(this.evaluate(entry.keyExpr, env)) : entry.key, this.evaluate(entry.value, env));
+          }
+        }
+        return map;
+      }
+      case 'Comprehension':
+        return this.evaluateComprehension(node, env);
+      case 'Spread':
+        throw this.errorAt(node, '`...` only works inside a list, a map or the inputs of a call');
       case 'Function':
         return new CobaltFunction(node.name, node.params, node.body, env);
       case 'Unary': {
@@ -498,6 +572,21 @@ export class Interpreter {
         return this.getItem(this.evaluate(node.object, env), this.evaluate(node.index, env), node);
       case 'Member':
         return this.evaluateMember(node, env);
+      case 'Slice': {
+        const object = this.evaluate(node.object, env);
+        if (!Array.isArray(object) && typeof object !== 'string') throw this.errorAt(node, `Can't slice ${describeValue(object)}`);
+        const [start, end, step] = [node.start, node.end, node.step].map((part) => (part ? this.evaluate(part, env) : null));
+        const items = [...object];
+        const n = items.length;
+        const by = step ?? 1;
+        if (!Number.isInteger(by) || by === 0) throw this.errorAt(node, 'The slice step must be a whole number other than 0');
+        const fix = (i, fallback) => (i === null ? fallback : Math.max(by > 0 ? 0 : -1, Math.min(i < 0 ? n + i : i, by > 0 ? n : n - 1)));
+        const from = fix(start, by > 0 ? 0 : n - 1);
+        const to = fix(end, by > 0 ? n : -1);
+        const picked = [];
+        for (let i = from; by > 0 ? i < to : i > to; i += by) picked.push(items[i]);
+        return typeof object === 'string' ? picked.join('') : picked;
+      }
       case 'Match':
         return this.evaluateMatch(node, env);
       case 'NamedArg':
@@ -505,6 +594,36 @@ export class Interpreter {
       default:
         throw this.errorAt(node, `Unknown expression ${node.type}`);
     }
+  }
+
+  spreadItems(value, node) {
+    if (Array.isArray(value)) return value;
+    if (typeof value === 'string') return [...value];
+    if (value instanceof Map) return [...value.keys()];
+    throw this.errorAt(node, `Can't spread ${describeValue(value)}`);
+  }
+
+  evaluateComprehension(node, env) {
+    const results = node.keyExpr ? new Map() : [];
+    const walk = (index, scope) => {
+      if (index === node.clauses.length) {
+        if (node.keyExpr) results.set(stringify(this.evaluate(node.keyExpr, scope)), this.evaluate(node.element, scope));
+        else results.push(this.evaluate(node.element, scope));
+        this.checkSize(results.length ?? results.size, node);
+        return;
+      }
+      const { names, iterable, conditions } = node.clauses[index];
+      const source = this.evaluate(iterable, scope);
+      const items = source instanceof Map ? (names.length > 1 ? [...source.entries()] : [...source.keys()]) : this.spreadItems(source, iterable);
+      for (const item of items) {
+        const inner = new Env(scope);
+        if (names.length === 1) inner.slots.set(names[0], newSlot(item));
+        else names.forEach((name, i) => inner.slots.set(name, newSlot(Array.isArray(item) ? item[i] ?? null : null)));
+        if (conditions.every((c) => isTruthy(this.evaluate(c, inner)))) walk(index + 1, inner);
+      }
+    };
+    walk(0, env);
+    return results;
   }
 
   binary(op, left, right, node) {
@@ -559,9 +678,25 @@ export class Interpreter {
         throw this.errorAt(node, `Can't compare ${describeValue(left)} and ${describeValue(right)} with \`${op}\``);
       case 'has':
         return this.contains(left, right, node);
+      case 'in':
+        return this.contains(right, left, node);
+      case 'not in':
+        return !this.contains(right, left, node);
+      case 'instanceof':
+        return this.isInstance(left, right);
     }
     const hint = op === '+' ? 'To join text and a number, put it inside the text: "Score: {score}"' : null;
     throw this.errorAt(node, `Can't use \`${op}\` on ${describeValue(left)} and ${describeValue(right)}`, hint);
+  }
+
+  // `x instanceof Thing`: Cobalt objects remember their class; built-in kinds match by name.
+  isInstance(value, kind) {
+    if (value instanceof Map && value.class) {
+      for (let cls = value.class; cls; cls = cls.parent) if (cls === kind) return true;
+      return false;
+    }
+    const name = kind?.name ?? stringify(kind);
+    return typeName(value) === String(name).toLowerCase() || (name === 'Array' && Array.isArray(value)) || (name === 'Object' && value instanceof Map);
   }
 
   checkSize(size, node) {
@@ -591,6 +726,10 @@ export class Interpreter {
     const args = [];
     let named = null;
     for (const arg of argNodes) {
+      if (arg.type === 'Spread') {
+        args.push(...this.spreadItems(this.evaluate(arg.value, env), arg));
+        continue;
+      }
       if (arg.type !== 'NamedArg') {
         args.push(this.evaluate(arg, env));
         continue;
@@ -613,13 +752,20 @@ export class Interpreter {
     const { callee } = node;
     if (callee.type === 'Member') {
       const object = this.evaluate(callee.object, env);
+      if (object === null && callee.optional) return null;
       if (!(object instanceof Map && object.has(callee.name))) {
         const builtin = this.builtins.get(callee.name);
         if (!builtin) {
           throw this.errorAt(callee, `${describeValue(object)} has no method \`${callee.name}\``, hintForName(callee.name, [...this.builtins.keys()]));
         }
         const { args, named } = this.evaluateArgs(node.args, env);
-        return this.callFunction(builtin, [object, ...args], node, callee, named);
+        const result = this.callFunction(builtin, [object, ...args], node, callee, named);
+        // JS/Python `items.sort()` and `items.reverse()` change the list itself
+        if (Array.isArray(object) && Array.isArray(result) && result !== object && IN_PLACE.has(callee.name)) {
+          object.splice(0, object.length, ...result);
+          return object;
+        }
+        return result;
       }
     }
     const fn = this.evaluate(callee, env);
@@ -652,7 +798,7 @@ export class Interpreter {
     }
     const label = fn.name ? `\`${fn.name}\`` : 'This action';
     const params = fn.params;
-    if (args.length > params.length) {
+    if (args.length > params.length && !params.some((p) => p.rest)) {
       throw this.errorAt(node, `${label} takes ${params.length} input${params.length === 1 ? '' : 's'} but got ${args.length}`, params.length ? `Inputs: ${params.map((p) => p.name).join(', ')}` : null);
     }
     if (this.depth >= MAX_CALL_DEPTH) {
@@ -668,7 +814,8 @@ export class Interpreter {
     }
     params.forEach((param, i) => {
       let value;
-      if (i < args.length) value = args[i];
+      if (param.rest) value = args.slice(i); // `...rest` / `*args` collects the rest
+      else if (i < args.length) value = args[i];
       else if (named?.has(param.name)) value = named.get(param.name);
       else if (param.fallback) value = this.evaluate(param.fallback, callEnv);
       else throw this.errorAt(node, `${label} is missing the input \`${param.name}\``, `Inputs: ${params.map((p) => p.name).join(', ')}`);
@@ -697,7 +844,9 @@ export class Interpreter {
       return slot.history.length > 1 ? snapshot(slot.history[slot.history.length - 2]) : null;
     }
     const object = this.evaluate(node.object, env);
+    if (object === null && node.optional) return null;
     if (object instanceof Map) return object.has(node.name) ? object.get(node.name) : null;
+    if (typeof object === 'string' && node.name === 'message') return object; // a caught error's `.message`
     if (node.name === 'length' && (Array.isArray(object) || typeof object === 'string')) return object.length;
     // `scores.sort` works like `sort scores`
     if (this.coreNames.has(node.name)) return this.callFunction(this.builtins.get(node.name), [object], node, node);
@@ -722,6 +871,14 @@ export class Interpreter {
   }
 
   evaluateMatch(node, env) {
+    if (node.breakable) { // `switch`: `break` leaves the switch
+      try {
+        return this.evaluateMatch({ ...node, breakable: false }, env);
+      } catch (signal) {
+        if (signal instanceof BreakSignal) return null;
+        throw signal;
+      }
+    }
     const subject = this.evaluate(node.subject, env);
     for (const matchCase of node.cases) {
       if (matchCase.patterns.some((pattern) => this.matches(pattern, subject, env))) {

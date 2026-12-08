@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Worker, MessageChannel, receiveMessageOnPort } from 'node:worker_threads';
+import { addHabitBuiltins, joinEither } from './habits.js';
 import {
   Builtin, BuiltinError, CobaltFunction, isTruthy, deepEqual, typeName, describeValue, stringify, toPlain, fromPlain,
 } from './values.js';
@@ -85,9 +86,15 @@ export function createBuiltins(interp) {
     list.push(item);
     return list;
   });
-  define('pop', ['list'], 'pop list  or  list.pop', ([list]) => {
+  define('pop', ['any', 'any?'], 'pop list  or  list.pop', ([list, at]) => {
+    if (list instanceof Map) { // Python `d.pop(key)`
+      const value = list.get(String(at)) ?? null;
+      list.delete(String(at));
+      return value;
+    }
+    if (!Array.isArray(list)) throw new BuiltinError('needs a list');
     if (!list.length) throw new BuiltinError("can't pop from an empty list");
-    return list.pop();
+    return at === undefined ? list.pop() : list.splice(at, 1)[0];
   });
   define('insert', ['list', 'number', 'any'], 'insert list, 0, item', ([list, index, item]) => {
     if (!Number.isInteger(index) || index < 0 || index > list.length) throw new BuiltinError(`position must be from 0 to ${list.length}`);
@@ -95,6 +102,11 @@ export function createBuiltins(interp) {
     return list;
   });
   define('remove', ['any', 'any'], 'remove list, position  or  remove map, key', ([container, key], node) => {
+    if (Array.isArray(container) && !Number.isInteger(key)) { // Python `items.remove("x")` removes that value
+      const at = container.findIndex((item) => deepEqual(item, key));
+      if (at < 0) throw new BuiltinError(`${stringify(key, true)} is not in the list`);
+      return container.splice(at, 1)[0];
+    }
     if (Array.isArray(container)) return container.splice(interp.checkIndex(container, key, node), 1)[0];
     if (container instanceof Map) {
       const value = container.get(String(key)) ?? null;
@@ -103,14 +115,24 @@ export function createBuiltins(interp) {
     }
     throw new BuiltinError(`works on a list or map, not ${describeValue(container)}`);
   });
-  define('sort', ['list', 'function?'], 'sort list  or  sort people, fx p => p.age', ([list, keyFn], node) => {
+  define('sort', ['list', 'function?'], 'sort list  or  sort people, fx p => p.age', ([list, keyFn], node, options) => {
+    keyFn ??= options.get('key');
+    if (keyFn instanceof CobaltFunction && keyFn.params.length === 2) { // JS comparator `(a, b) => a - b`
+      const sorted = [...list].sort((a, b) => {
+        const order = interp.callFunction(keyFn, [a, b], node);
+        return typeof order === 'number' ? order : 0;
+      });
+      return sorted;
+    }
     const keyed = list.map((item) => ({ item, key: keyFn ? callBack(keyFn, [item], node) : item }));
     const kinds = new Set(keyed.map(({ key }) => typeof key));
     if (keyed.length && (kinds.size > 1 || !['number', 'string'].includes([...kinds][0]))) {
       throw new BuiltinError('can only sort a list of all numbers or all text');
     }
-    return keyed.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)).map(({ item }) => item);
-  });
+    const sorted = keyed.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)).map(({ item }) => item);
+    if (isTruthy(options.get('reverse'))) sorted.reverse();
+    return sorted;
+  }, true);
   define('reverse', ['sequence'], 'reverse [1, 2, 3]', ([value]) =>
     (typeof value === 'string' ? [...value].reverse().join('') : [...value].reverse()));
   define('shuffle', ['list'], 'shuffle [1, 2, 3]', ([list]) => {
@@ -125,20 +147,34 @@ export function createBuiltins(interp) {
     list.filter((item, i) => list.findIndex((other) => deepEqual(other, item)) === i));
   define('index_of', ['sequence', 'any'], 'index_of list, item', ([value, item]) =>
     (typeof value === 'string' ? value.indexOf(stringify(item)) : value.findIndex((element) => deepEqual(element, item))));
-  define('map', ['list', 'function'], 'map list, fx x => x * 2', ([list, fn], node) =>
-    list.map((item, index) => callBack(fn, [item, index], node)));
-  define('filter', ['list', 'function'], 'filter list, fx x => x > 0', ([list, fn], node) =>
-    list.filter((item, index) => isTruthy(callBack(fn, [item, index], node))));
-  define('reduce', ['list', 'function', 'any'], 'reduce list, (fx total, x => total + x), 0', ([list, fn, start], node) =>
-    list.reduce((total, item) => interp.callFunction(fn, [total, item], node), start));
-  define('find', ['list', 'function'], 'find list, fx x => x > 10', ([list, fn], node) =>
-    list.find((item, index) => isTruthy(callBack(fn, [item, index], node))) ?? null);
+  // Python's map(fn, items) puts the action first; both orders work.
+  const listThenFn = (args) => (Array.isArray(args[1]) || typeof args[1] === 'string' ? [[...args[1]], args[0]] : [typeof args[0] === 'string' ? [...args[0]] : args[0], args[1]]);
+  define('map', ['any', 'any'], 'map list, fx x => x * 2', (args, node) => {
+    const [list, fn] = listThenFn(args);
+    if (!Array.isArray(list)) throw new BuiltinError('needs a list', 'Use it like: map list, fx x => x * 2');
+    return list.map((item, index) => callBack(fn, [item, index], node));
+  });
+  define('filter', ['any', 'any'], 'filter list, fx x => x > 0', (args, node) => {
+    const [list, fn] = listThenFn(args);
+    if (!Array.isArray(list)) throw new BuiltinError('needs a list', 'Use it like: filter list, fx x => x > 0');
+    return list.filter((item, index) => isTruthy(fn === null ? item : callBack(fn, [item, index], node)));
+  });
+  define('reduce', ['list', 'function', 'any?'], 'reduce list, (fx total, x => total + x), 0', ([list, fn, start], node) => {
+    if (start === undefined && !list.length) throw new BuiltinError('needs a starting value for an empty list');
+    const run = (total, item) => interp.callFunction(fn, [total, item].slice(0, Math.max(2, fn.params?.length ?? 2)), node);
+    return start === undefined ? list.reduce(run) : list.reduce(run, start);
+  });
+  define('find', ['sequence', 'any'], 'find list, fx x => x > 10', ([list, fn], node) => {
+    if (typeof list === 'string') return list.indexOf(stringify(fn)); // Python `text.find("x")`
+    return list.find((item, index) => isTruthy(callBack(fn, [item, index], node))) ?? null;
+  });
   define('contains', ['collection', 'any'], 'contains list, item', ([container, item], node) => interp.contains(container, item, node));
-  define('count', ['list', 'any'], 'count list, item', ([list, item]) => list.filter((element) => deepEqual(element, item)).length);
+  define('count', ['sequence', 'any'], 'count list, item', ([list, item]) =>
+    (typeof list === 'string' ? list.split(stringify(item)).length - 1 : list.filter((element) => deepEqual(element, item)).length));
   define('slice', ['sequence', 'number', 'number?'], 'slice list, 1, 3', ([value, start, end]) => value.slice(start, end));
 
   // ----- text -----
-  define('join', ['list', 'text?'], 'join ["a", "b"], ", "', ([list, separator = '']) => list.map((item) => stringify(item)).join(separator));
+  define('join', ['any', 'any?'], 'join ["a", "b"], ", "', ([list, separator]) => joinEither(list, separator));
   define('split', ['text', 'text?'], 'split "a,b", ","', ([text, separator]) =>
     (separator === undefined ? text.trim().split(/\s+/).filter(Boolean) : text.split(separator)));
   define('upper', ['text'], 'upper "hi"', ([text]) => text.toUpperCase());
@@ -149,8 +185,8 @@ export function createBuiltins(interp) {
   define('ends_with', ['text', 'text'], 'ends_with "file.cbt", ".cbt"', ([text, end]) => text.endsWith(end));
 
   // ----- maps -----
-  define('keys', ['map'], 'keys person', ([map]) => [...map.keys()]);
-  define('values', ['map'], 'values person', ([map]) => [...map.values()]);
+  define('keys', ['collection'], 'keys person', ([map]) => (map instanceof Map ? [...map.keys()] : [...map.keys()]));
+  define('values', ['collection'], 'values person', ([map]) => (map instanceof Map ? [...map.values()] : [...map]));
 
   // ----- data, files and the internet -----
   define('to_json', ['any'], 'to_json {name: "Kai"}', ([value]) => JSON.stringify(toPlain(value)));
@@ -210,7 +246,7 @@ export function createBuiltins(interp) {
     process.exit(code);
   });
 
-  return table;
+  return addHabitBuiltins(interp, table);
 }
 
 const TYPE_CHECKS = {

@@ -1,6 +1,2 @@
-Syntax error: Cobalt blocks don't use `{ }`
- --> habit_arrow_brace.cbt:1:11
-  |
-1 | loop 2 => {
-  |           ^
-hint: Start the block with `=>` and indent the lines below it
+1
+1

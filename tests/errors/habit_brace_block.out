@@ -1,6 +1,1 @@
-Syntax error: Expected `=>` after the check but found `{`
- --> habit_brace_block.cbt:2:9
-  |
-2 | ? x > 1 { out "big" }
-  |         ^
-hint: Like: ? age >= 18 => out "adult" | _ => out "kid"
+big
