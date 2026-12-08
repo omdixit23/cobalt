@@ -4,6 +4,7 @@ import path from 'node:path';
 import { parse } from './parser.js';
 import { CobaltError, hintForName } from './errors.js';
 import { createBuiltins, programFile } from './builtins.js';
+import { createStdlib } from './stdlib.js';
 import {
   CobaltFunction, CobaltClass, SuperRef, Builtin, Binding, BuiltinError, isTruthy, deepEqual, describeValue, stringify, snapshot, typeName,
 } from './values.js';
@@ -37,9 +38,6 @@ function canCallBare(value) {
 }
 
 const IN_PLACE = new Set(['sort', 'reverse']);
-// `import fs from "fs"` and friends: other names for Cobalt's own modules.
-const STDLIB_ALIASES = { 'os.path': 'path', datetime: 'time', sqlite3: 'db', sqlite: 'db', requests: 'http', urllib: 'http', axios: 'http', 'fs/promises': 'fs', re: 'regex', typing: 'typing', dataclasses: 'typing', abc: 'typing', enum: 'typing', __future__: 'typing', asyncio: 'asyncio', hashlib: 'crypto', secrets: 'crypto', uuid: 'crypto', sys: 'os', process: 'os', child_process: 'os', subprocess: 'os', express: 'http', events: 'typing', util: 'typing', collections: 'typing', itertools: 'typing', functools: 'typing' };
-
 class ReturnSignal { constructor(value) { this.value = value; } }
 class BreakSignal { constructor(node) { this.node = node; } }
 class ContinueSignal { constructor(node) { this.node = node; } }
@@ -84,6 +82,7 @@ export class Interpreter {
     this.builtins = new Map(); // kept separately so `list.push(x)` works even if the user reuses the name `push`
     const core = createBuiltins(this);
     this.coreTable = core;
+    this.stdlib = createStdlib(this, core);
     this.coreNames = new Set(Object.keys(core)); // these also work as `list.name` without brackets
     const all = { ...core, ...(extraBuiltins ? extraBuiltins(this) : {}) };
     for (const [name, value] of Object.entries(all)) {
@@ -365,6 +364,7 @@ export class Interpreter {
 
   loadModule(spec, node) {
     const name = spec.replace(/^node:/, '');
+    if (this.stdlib.has(name)) return this.stdlib.get(name);
     if (this.modules.has(name)) return this.modules.get(name);
     if (!/[./\\]/.test(name) || /^[a-z_]+(\.[a-z_]+)*$/.test(name) && !name.endsWith('.cbt')) {
       const builtin = this.stdlibModule(name);
@@ -412,12 +412,11 @@ export class Interpreter {
   }
 
   stdlibModule(name) {
-    const value = this.builtinEnv.slots.get(STDLIB_ALIASES[name] ?? name)?.value;
-    return value instanceof Map ? value : null;
+    return this.stdlib.get(name) ?? null;
   }
 
   stdlibNames() {
-    return [...this.builtinEnv.slots].filter(([key, slot]) => slot.value instanceof Map && /^[a-z]/.test(key)).map(([key]) => key);
+    return ['fs', 'path', 'os', 'time', 'random', 'json', 'csv', 'regex', 'http', 'db', 'crypto', 'zip', 'log', 'math', 'template', 'validate', 'cache'];
   }
 
   // `x := v` changes the x this code can see (not a built-in), or makes a new one here.

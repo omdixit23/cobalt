@@ -1,0 +1,13 @@
+hello true ["note.txt"]
+{a: [1, 2]}
+ba7816bf 36
+true false
+{user: 1} nil
+[{name: "Ada"}, {name: "Bo"}] {n: 2}
+1 [{id: 2, name: "Bo", age: 21}]
+[{name: "Ada", age: 36}, {name: "Bo", age: 20}] name,age
+Ada,36
+Bo,20
+
+true 1
+false

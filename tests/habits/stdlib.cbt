@@ -1,0 +1,30 @@
+import fs
+import json
+from crypto import sha256, hash_password, check_password, jwt_sign, jwt_verify, uuid
+import db
+import csv
+import re
+import time
+import random
+import http
+
+fs.write("data/note.txt", "hello")
+print(fs.read("data/note.txt"), fs.exists("data/note.txt"), fs.list("data"))
+fs.write_json("data/x.json", {"a": [1, 2]})
+print(json.read("data/x.json"))
+print(sha256("abc")[:8], len(uuid()))
+h = hash_password("secret")
+print(check_password("secret", h), check_password("nope", h))
+t = jwt_sign({"user": 1}, "key")
+print(jwt_verify(t, "key"), jwt_verify(t, "bad"))
+d = db.open(":memory:")
+d.run("CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, age INT)")
+d.insert("users", {"name": "Ada", "age": 36})
+d.run("INSERT INTO users (name, age) VALUES (?, ?)", "Bo", 20)
+print(d.query("SELECT name FROM users WHERE age > ?", 18), d.one("SELECT count(*) AS n FROM users"))
+print(d.update("users", {"name": "Bo"}, {"age": 21}), d.find("users", {"age": 21}))
+rows = csv.parse("name,age\nAda,36\nBo,20\n")
+print(rows, csv.stringify(rows))
+print(time.format(0, "YYYY") != "", random.randint(1, 1))
+fs.remove("data")
+print(fs.exists("data"))

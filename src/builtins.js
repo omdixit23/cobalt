@@ -266,13 +266,15 @@ const TYPE_WORDS = {
 
 function checkArgs(types, usage, args) {
   if (types[0] === '...') return;
-  const required = types.filter((type) => !type.endsWith('?')).length;
-  if (args.length < required || args.length > types.length) {
+  const open = types.at(-1) === '...'; // `['text', '...']`: one text, then any number of inputs
+  const fixed = open ? types.slice(0, -1) : types;
+  const required = fixed.filter((type) => !type.endsWith('?')).length;
+  if (args.length < required || (!open && args.length > types.length)) {
     const range = required === types.length ? `${required}` : `${required} to ${types.length}`;
     throw new BuiltinError(`needs ${range} input(s) but got ${args.length}`, `Use it like: ${usage}`);
   }
-  args.forEach((value, i) => {
-    const type = types[i].replace('?', '');
+  args.slice(0, fixed.length).forEach((value, i) => {
+    const type = fixed[i].replace('?', '');
     if (!TYPE_CHECKS[type](value)) {
       throw new BuiltinError(`input ${i + 1} should be ${TYPE_WORDS[type]}, but got ${describeValue(value)}`, `Use it like: ${usage}`);
     }
