@@ -1,9 +1,9 @@
 // Names from JavaScript and Python that work in Cobalt too, so code written from habit just runs.
 // Each one is a normal built-in, so it works both ways: `print(x)` and `items.append(x)`.
 import { BuiltinError, CobaltFunction, isTruthy, deepEqual, stringify, typeName, toPlain, fromPlain } from './values.js';
-import { defineBuiltin, sleep } from './builtins.js';
 
-export function addHabitBuiltins(interp, table) {
+// defineBuiltin and sleep come in as arguments: importing them from builtins.js would be a circular import
+export function addHabitBuiltins(interp, table, { defineBuiltin, sleep }) {
   const define = (...spec) => defineBuiltin(table, ...spec);
   const alias = (name, to) => { table[name] = table[to]; };
   const call = (fn, args, node) => interp.callFunction(fn, fn instanceof CobaltFunction ? args.slice(0, fn.params.length) : args.slice(0, 1), node);

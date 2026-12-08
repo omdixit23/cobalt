@@ -466,7 +466,7 @@ function openDatabase(file) {
   const emit = process.emitWarning;
   try {
     process.emitWarning = () => {}; // hide Node's "experimental" note
-    ({ DatabaseSync } = createRequire(import.meta.url)('node:sqlite'));
+    ({ DatabaseSync } = createRequire(process.execPath)('node:sqlite'));
   } catch {
     throw new BuiltinError('this version of Cobalt has no database support', 'Update Cobalt (it needs Node.js 22.5 or newer)');
   } finally {

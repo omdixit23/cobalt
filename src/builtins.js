@@ -246,7 +246,7 @@ export function createBuiltins(interp) {
     process.exit(code);
   });
 
-  return addHabitBuiltins(interp, table);
+  return addHabitBuiltins(interp, table, { defineBuiltin, sleep });
 }
 
 const TYPE_CHECKS = {
