@@ -9,6 +9,30 @@ export class CobaltFunction {
   }
 }
 
+// A class: `class Dog extends Animal { ... }`. Calling it makes an object (a map that knows its class).
+export class CobaltClass {
+  constructor(name, parent, closure) {
+    this.name = name;
+    this.parent = parent;
+    this.closure = closure;
+    this.methods = new Map(); // name -> { fn, getter }
+    this.statics = new Map();
+    this.fields = []; // [{ name, value }] expressions, set on each new object
+  }
+  findMethod(name) {
+    for (let cls = this; cls; cls = cls.parent) if (cls.methods.has(name)) return { ...cls.methods.get(name), owner: cls };
+    return null;
+  }
+}
+
+// `super` inside a method: reaches the parent class's methods for this object.
+export class SuperRef {
+  constructor(instance, cls) {
+    this.instance = instance;
+    this.cls = cls;
+  }
+}
+
 export class Builtin {
   constructor(name, run, acceptsOptions = false) {
     this.name = name;
@@ -56,6 +80,7 @@ export function typeName(value) {
   if (typeof value === 'string') return 'text';
   if (Array.isArray(value)) return 'list';
   if (value instanceof Map) return 'map';
+  if (value instanceof CobaltClass) return 'class';
   return 'function';
 }
 
@@ -83,8 +108,9 @@ export function stringify(value, nested = false) {
       const shownKey = /^[A-Za-z_][A-Za-z0-9_]*$/.test(key) ? key : JSON.stringify(key);
       return `${shownKey}: ${stringify(item, true)}`;
     });
-    return `{${entries.join(', ')}}`;
+    return `${value.class ? `${value.class.name} ` : ''}{${entries.join(', ')}}`;
   }
+  if (value instanceof CobaltClass) return `<class ${value.name}>`;
   if (value instanceof CobaltFunction) return `<fn ${value.name ?? 'anonymous'}>`;
   if (value instanceof Builtin) return `<builtin ${value.name}>`;
   return String(value);
@@ -107,6 +133,10 @@ export function fromPlain(value) {
 // History keeps copies, so changing a list later doesn't rewrite the past.
 export function snapshot(value) {
   if (Array.isArray(value)) return value.map(snapshot);
-  if (value instanceof Map) return new Map([...value.entries()].map(([key, item]) => [key, snapshot(item)]));
+  if (value instanceof Map) {
+    const copy = new Map([...value.entries()].map(([key, item]) => [key, snapshot(item)]));
+    if (value.class) copy.class = value.class;
+    return copy;
+  }
   return value;
 }

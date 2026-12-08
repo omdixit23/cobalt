@@ -225,6 +225,17 @@ export function addHabitBuiltins(interp, table) {
     if (interp.builtins.has('every')) return interp.callFunction(interp.builtins.get('every'), [ms / 1000, callback], node);
     throw new BuiltinError('repeating timers need an app window', 'Use a `window` block, or a loop with wait');
   });
+  // ----- classes, async and modules -----
+  define('isinstance', ['any', 'any'], 'isinstance(x, Dog)', ([value, kind]) =>
+    (Array.isArray(kind) ? kind.some((k) => interp.isInstance(value, k)) : interp.isInstance(value, kind)));
+  define('require', ['text'], 'const fs = require("fs")', ([spec], node) => interp.loadModule(spec, node));
+  // Cobalt runs one step at a time, so `await` just waits: a "promise" is already its value.
+  const same = fn('resolve', ['any?'], ([x = null]) => x);
+  table.Promise = ns({ resolve: same, all: fn('all', ['list'], ([xs]) => xs), allSettled: fn('allSettled', ['list'], ([xs]) => xs), race: fn('race', ['list'], ([xs]) => xs[0] ?? null) });
+  table.asyncio = ns({ run: same, gather: fn('gather', ['...'], (xs) => xs), sleep: table.wait });
+  define('then', ['any', 'function'], 'value.then(x => ...)', ([value, callback], node) => call(callback, [value], node));
+  define('catch', ['any', 'function?'], 'value.catch(e => ...)', ([value]) => value);
+  table.typing = ns({ dataclass: same, List: null, Dict: null, Optional: null, Any: null, Enum: null, field: same });
   return table;
 }
 

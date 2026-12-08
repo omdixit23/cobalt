@@ -1,0 +1,12 @@
+Rex barks (Rex makes a sound)
+Rex the lab true true 0
+Dog {name: "Rex", breed: "lab"}
+150 Kai 0.05 true
+error: amount must be positive
+3 4
+1 2 [3, 4] Ada 30
+2 1
+1 9
+0 5 6
+5 2 6.28 6.28
+42

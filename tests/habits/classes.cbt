@@ -1,0 +1,93 @@
+// Classes, destructuring, enums, modules, async — written JS and Python style
+class Animal {
+  constructor(name) {
+    this.name = name;
+  }
+  speak() {
+    return `${this.name} makes a sound`;
+  }
+}
+
+class Dog extends Animal {
+  static count = 0;
+  constructor(name, breed) {
+    super(name);
+    this.breed = breed;
+    Dog.count += 0;
+  }
+  speak() {
+    return `${this.name} barks (${super.speak()})`;
+  }
+  get label() {
+    return this.name + " the " + this.breed;
+  }
+}
+
+const rex = new Dog("Rex", "lab");
+console.log(rex.speak());
+console.log(rex.label, rex instanceof Dog, rex instanceof Animal, Dog.count);
+console.log(rex);
+
+class Account:
+    interest = 0.05
+
+    def __init__(self, owner, balance=0):
+        self.owner = owner
+        self.balance = balance
+
+    def deposit(self, amount):
+        if amount <= 0:
+            raise ValueError("amount must be positive")
+        self.balance += amount
+        return self.balance
+
+class Savings(Account):
+    def __init__(self, owner):
+        super().__init__(owner, 100)
+
+s = Savings("Kai")
+print(s.deposit(50), s.owner, Account.interest, isinstance(s, Account))
+try:
+    s.deposit(-1)
+except ValueError as err:
+    print("error:", err.message)
+
+@dataclass
+class Point:
+    x: int = 0
+    y: int = 0
+
+p = Point(3, 4)
+print(p.x, p.y)
+
+const [first, second, ...others] = [1, 2, 3, 4];
+const { name, age = 30 } = { name: "Ada" };
+console.log(first, second, others, name, age);
+a, b = 1, 2
+a, b = b, a
+print(a, b)
+
+def min_max(xs):
+    return min(xs), max(xs)
+lo, hi = min_max([4, 1, 9])
+print(lo, hi)
+
+enum Color { Red, Green = 5, Blue }
+console.log(Color.Red, Color.Green, Color.Blue);
+
+interface Shape {
+  area(): number;
+}
+type ID = string | number;
+
+import { add, PI2 } from "./helper.cbt";
+import * as helper from "./helper.cbt";
+from helper import add as plus
+console.log(add(2, 3), plus(1, 1), helper.PI2, PI2);
+
+async function getData() {
+  const value = await Promise.resolve(42);
+  return value;
+}
+const result = await getData();
+console.log(result);

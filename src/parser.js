@@ -24,6 +24,8 @@ const HABITS = {
   function: 'parseFunctionHabit', def: 'parseFunctionHabit', func: 'parseFunctionHabit', fn: 'parseFunctionHabit', fun: 'parseFunctionHabit',
   return: 'parseReturn', break: 'parseJump', continue: 'parseJump', pass: 'parsePass', throw: 'parseThrow', raise: 'parseThrow',
   switch: 'parseSwitch', match: 'parseSwitch', global: 'parseGlobal', nonlocal: 'parseGlobal',
+  class: 'parseClass', struct: 'parseClass', enum: 'parseEnum', interface: 'parseSkip', import: 'parseImport', from: 'parseFromImport',
+  export: 'parseExport', async: 'parseAsync', declare: 'parseSkip',
 };
 // These habit words make sense alone on a line.
 const ALONE_OK = new Set(['return', 'break', 'continue', 'pass', 'throw', 'raise', 'do']);
@@ -208,6 +210,12 @@ class Parser {
           this.fail('`trap` goes after a `try =>` block, on a line starting with `|`', token, 'Like:\n  try =>\n    risky_thing\n  | trap problem =>\n    out problem');
       }
     }
+    if (this.is('@')) { // decorators like @dataclass are read and ignored
+      while (!this.isType('newline') && !this.isType('eof')) this.next();
+      this.skipNewlines();
+      return this.parseStatement();
+    }
+    if (token.type === 'ident' && token.value === 'type' && this.isType('ident', 1) && (this.is('=', 2) || this.is('<', 2))) return this.parseSkip(token);
     if (token.type === 'ident' && Object.hasOwn(HABITS, token.value)) {
       const after = this.peek(1);
       const usedAsName = (after.type === 'op' && NAME_USE.has(after.value)) || (after.type === 'op' && after.value === '[' && !after.spaced)
@@ -221,6 +229,15 @@ class Parser {
 
     const expression = this.parseExpression();
     if (this.is('each')) return this.parseEach(expression);
+    if (expression.type === 'Identifier' && this.is(',') && this.nested === 0 && this.tupleAssignAhead()) { // a, b = b, a
+      const names = [{ key: expression.name, name: expression.name }];
+      while (this.accept(',')) {
+        const name = this.expectIdent('in the list of names').value;
+        names.push({ key: name, name });
+      }
+      const eq = this.next();
+      return this.node('Destructure', eq, { kind: 'list', names, value: this.parseTuple(), declare: false });
+    }
     if (expression.type === 'Identifier' && this.is(':') && !this.isType('newline', 1)) { // Python `x: int = 5`
       this.next();
       this.skipType();
@@ -261,6 +278,23 @@ class Parser {
   // ---------- habits from other languages ----------
   parseDeclare(keyword) {
     this.next();
+    if (this.is('[') || this.is('{')) { // const [a, b] = list   /   const {x, y} = point
+      const open = this.next();
+      const close = open.value === '[' ? ']' : '}';
+      const names = [];
+      while (!this.is(close)) {
+        const rest = this.accept('...');
+        const key = this.expectIdent('in the pattern').value;
+        const name = this.accept(':') ? this.expectIdent('after `:`').value : key;
+        const fallback = this.accept('=') ? this.parseBinary(0) : null;
+        names.push({ key, name, rest: !!rest, fallback });
+        if (!this.accept(',')) break;
+      }
+      this.expect(close, 'to close the pattern');
+      if (this.accept(':')) this.skipType();
+      this.expect('=', 'after the pattern');
+      return this.node('Destructure', open, { kind: open.value === '[' ? 'list' : 'map', names, value: this.parseExpression(), declare: true, constant: keyword.value === 'const' });
+    }
     const name = this.expectIdent(`after \`${keyword.value}\``);
     if (this.accept(':')) this.skipType();
     const value = this.accept('=') || this.accept(':=') ? this.parseExpression() : this.node('Literal', name, { value: null });
@@ -405,7 +439,262 @@ class Parser {
 
   parseReturn(keyword) {
     this.next();
-    return this.node('Return', keyword, { value: this.atStatementEnd() ? null : this.parseExpression() });
+    return this.node('Return', keyword, { value: this.atStatementEnd() ? null : this.parseTuple() });
+  }
+
+  // `1, 2` after `=` or `return` is a list, like Python's tuples.
+  parseTuple() {
+    const first = this.parseExpression();
+    if (!this.is(',') || this.nested > 0) return first;
+    const items = [first];
+    while (this.accept(',')) items.push(this.parseExpression());
+    return this.node('List', first, { items });
+  }
+
+  tupleAssignAhead() {
+    for (let at = this.pos; at < this.tokens.length; at++) {
+      const token = this.tokens[at];
+      if (token.type === 'op' && token.value === '=') return true;
+      if (!(token.type === 'ident' || (token.type === 'op' && token.value === ','))) return false;
+    }
+    return false;
+  }
+
+  // ---------- classes, enums, modules ----------
+  parseClass(keyword) {
+    this.next();
+    const name = this.expectIdent(`after \`${keyword.value}\``);
+    if (this.is('<')) this.skipAngles();
+    let parent = null;
+    if (this.accept('(')) { // Python `class Dog(Animal):`
+      if (!this.is(')')) parent = this.parseExpression();
+      while (this.accept(',')) this.parseExpression();
+      this.expect(')', 'after the parent class');
+    }
+    if (this.acceptWord('extends')) {
+      parent = this.parsePostfix();
+      if (this.is('<')) this.skipAngles();
+    }
+    if (this.acceptWord('implements')) while (this.isType('ident') || this.is(',') || this.is('.')) this.next();
+    const members = [];
+    this.expect('=>', `after \`class ${name.value}\``, `Like: class ${name.value} { ... }   or   class ${name.value}:`);
+    if (this.isWord('nil')) this.next(); // empty class
+    else if (this.isType('newline') && this.isType('indent', 1)) {
+      this.next();
+      this.next();
+      this.within({ nested: 0, noPipe: false }, () => {
+        while (!this.isType('dedent') && !this.isType('eof')) {
+          const member = this.parseClassMember();
+          if (member) members.push(member);
+          this.endStatement();
+        }
+      });
+      if (this.isType('dedent')) this.next();
+    }
+    const parentName = parent?.type === 'Identifier' && ['Enum', 'object', 'Object', 'IntEnum', 'BaseModel', 'ABC'].includes(parent.name) ? null : parent;
+    return this.node('Class', name, { name: name.value, parent: parentName, members });
+  }
+
+  parseClassMember() {
+    if (this.is('@')) {
+      while (!this.isType('newline') && !this.isType('eof')) this.next();
+      this.skipNewlines();
+      if (this.isType('dedent')) return null;
+    }
+    let isStatic = false;
+    let getter = false;
+    while (['static', 'public', 'private', 'protected', 'readonly', 'override', 'async', 'abstract', 'final'].some((w) => this.isWord(w)) && (this.isType('ident', 1) || this.is('(', 1) === false)) {
+      if (this.next().value === 'static') isStatic = true;
+      if (!this.isType('ident')) break;
+    }
+    if ((this.isWord('get') || this.isWord('set')) && this.isType('ident', 1) && this.is('(', 2)) getter = this.next().value === 'get';
+    const token = this.peek();
+    if (token.type === 'string' || token.type === 'template' || this.isWord('pass')) { // docstring / pass
+      this.next();
+      return null;
+    }
+    if (['def', 'function', 'fn', 'fx', 'func', 'fun'].some((w) => this.isWord(w))) this.next();
+    const name = this.expectIdent('in the class');
+    if (this.is('(') || this.is('=>') || this.isType('ident')) {
+      const fn = this.parseFunctionAfterName(token, name.value);
+      if (['self', 'this', 'cls'].includes(fn.params[0]?.name)) fn.params = fn.params.slice(1);
+      return { kind: 'method', name: name.value, fn, isStatic, getter };
+    }
+    if (this.accept('?')) { /* optional field */ }
+    if (this.accept(':')) this.skipType();
+    const value = this.accept('=') || this.accept(':=') ? this.parseExpression() : this.node('Literal', name, { value: null });
+    return { kind: 'field', name: name.value, value, isStatic };
+  }
+
+  skipAngles() {
+    let depth = 0;
+    do {
+      if (this.is('<')) depth++;
+      else if (this.is('>')) depth--;
+      this.next();
+    } while (depth > 0 && !this.isType('eof'));
+  }
+
+  // enum Color { Red, Green = 5 }   ->   Color.Red is 0, Color.Green is 5
+  parseEnum(keyword) {
+    this.next();
+    const name = this.expectIdent('after `enum`');
+    const entries = [];
+    let next = 0;
+    const readItems = (end) => {
+      while (!end()) {
+        this.skipNewlines();
+        if (end()) break;
+        const item = this.expectIdent('in the enum');
+        let value;
+        if (this.accept('=') || this.accept(':')) {
+          const expr = this.parseExpression();
+          value = expr.type === 'Literal' ? expr.value : null;
+          if (typeof value === 'number') next = value + 1;
+        } else {
+          value = next++;
+        }
+        entries.push({ key: item.value, value: this.node('Literal', item, { value }) });
+        this.accept(',');
+        this.skipNewlines();
+      }
+    };
+    if (this.accept('{')) {
+      this.inBrackets(() => readItems(() => this.is('}')));
+      this.expect('}', 'to close the enum');
+    } else {
+      this.expect('=>', 'after the enum name');
+      this.skipNewlines();
+      if (this.isType('indent')) {
+        this.next();
+        readItems(() => this.isType('dedent') || this.isType('eof'));
+        if (this.isType('dedent')) this.next();
+      }
+    }
+    return this.node('Set', name, { name: name.value, nameToken: name, constant: false, live: false, value: this.node('Map', name, { entries }) });
+  }
+
+  // interface X { ... } and `type X = ...`: only types, so they are read and skipped
+  parseSkip(keyword) {
+    this.next();
+    let depth = 0;
+    while (!this.isType('eof')) {
+      if (this.isType('indent')) depth++;
+      if (this.isType('dedent')) {
+        if (depth === 0) break;
+        depth--;
+        this.next();
+        if (depth === 0) break;
+        continue;
+      }
+      if (this.isType('newline') && depth === 0 && !this.isType('indent', 1)) break;
+      this.next();
+    }
+    return this.expressionStatement(this.node('Literal', keyword, { value: null }));
+  }
+
+  parseAsync() {
+    this.next();
+    return this.parseStatement();
+  }
+
+  // export const x = 1 / export default App / export function f() {}
+  parseExport(keyword) {
+    this.next();
+    if (this.acceptWord('default')) {
+      const start = this.peek();
+      if (start.type === 'ident' && Object.hasOwn(HABITS, start.value) && !this.is('(', 1)) {
+        const made = this.parseStatement();
+        if (made.type === 'Let' || made.type === 'Class') {
+          const ref = this.node('Identifier', start, { name: made.name });
+          return this.node('Block', keyword, { body: [made, this.node('Set', start, { name: 'default', nameToken: start, constant: false, live: false, value: ref })] });
+        }
+        return made;
+      }
+      return this.node('Set', start, { name: 'default', nameToken: start, constant: false, live: false, value: this.parseExpression() });
+    }
+    if (this.accept('{')) { // export { a, b }
+      while (!this.is('}') && !this.isType('eof')) this.next();
+      this.next();
+      if (this.acceptWord('from')) this.next();
+      return this.expressionStatement(this.node('Literal', keyword, { value: null }));
+    }
+    return this.parseStatement();
+  }
+
+  // import x from "m" / import { a, b as c } from "m" / import * as m from "m" / import "m" / import math, os
+  parseImport(keyword) {
+    this.next();
+    if (this.isType('string')) return this.node('Import', keyword, { spec: this.next().value, sideEffect: true });
+    const imports = [];
+    let defaultName = null;
+    let namespace = null;
+    if (this.accept('*')) {
+      this.acceptWord('as');
+      namespace = this.expectIdent('after `as`').value;
+    } else if (this.accept('{')) {
+      this.inBrackets(() => {
+        while (!this.is('}')) {
+          this.acceptWord('type');
+          const name = this.expectIdent('in the import list').value;
+          imports.push({ name, as: this.acceptWord('as') ? this.expectIdent('after `as`').value : name });
+          if (!this.accept(',')) break;
+        }
+      });
+      this.expect('}', 'to close the import list');
+    } else {
+      // `import x from "m"` or Python `import a.b as c, d`
+      const parts = [this.expectIdent('after `import`').value];
+      while (this.accept('.')) parts.push(this.expectIdent('after `.`').value);
+      if (!this.isWord('from') && !this.is(',')) {
+        const as = this.acceptWord('as') ? this.expectIdent('after `as`').value : parts[0];
+        const first = this.node('Import', keyword, { spec: parts.join('.'), namespace: as });
+        const rest = [];
+        while (this.accept(',')) {
+          const name = this.expectIdent('after `,`').value;
+          rest.push(this.node('Import', keyword, { spec: name, namespace: this.acceptWord('as') ? this.expectIdent('after `as`').value : name }));
+        }
+        return rest.length ? this.node('Block', keyword, { body: [first, ...rest] }) : first;
+      }
+      defaultName = parts[0];
+      if (this.accept(',') && this.accept('{')) { // import React, { useState } from "react"
+        while (!this.is('}')) {
+          const name = this.expectIdent('in the import list').value;
+          imports.push({ name, as: this.acceptWord('as') ? this.expectIdent('after `as`').value : name });
+          if (!this.accept(',')) break;
+        }
+        this.expect('}', 'to close the import list');
+      }
+    }
+    if (!this.acceptWord('from')) this.fail('Expected `from "file"` in the import', this.peek());
+    const spec = this.next();
+    return this.node('Import', keyword, { spec: String(spec.value), imports, defaultName, namespace });
+  }
+
+  // Python: from m import a, b as c / from m import *
+  parseFromImport(keyword) {
+    this.next();
+    const parts = [];
+    while (this.accept('.')) parts.push('.');
+    if (this.isType('ident')) {
+      parts.push(this.next().value);
+      while (this.accept('.')) parts.push('.', this.expectIdent('after `.`').value);
+    }
+    if (!this.acceptWord('import')) this.fail('Expected `import` after the module name', this.peek(), 'Like: from helpers import add');
+    const imports = [];
+    let all = false;
+    const paren = this.accept('(');
+    if (this.accept('*')) all = true;
+    else {
+      do {
+        this.skipNewlines();
+        if (this.is(')')) break;
+        const name = this.expectIdent('in the import list').value;
+        imports.push({ name, as: this.acceptWord('as') ? this.expectIdent('after `as`').value : name });
+      } while (this.accept(','));
+    }
+    if (paren) this.expect(')', 'to close the import list');
+    return this.node('Import', keyword, { spec: parts.join('').replace(/^\.(?=\w)/, './'), imports, all });
   }
 
   parseJump(keyword) {
@@ -871,7 +1160,15 @@ class Parser {
       this.next();
       return this.parsePrimary();
     }
-    if (['new', 'await'].includes(token.value) && this.isType('ident', 1)) {
+    if (token.value === 'super' && this.is('(', 1) && this.is(')', 2) && this.is('.', 3)) { // Python `super().__init__(...)`
+      this.next(); this.next(); this.next();
+      return this.node('Identifier', token, { name: 'super' });
+    }
+    if (token.value === 'await' && this.canStartValue(this.peek(1)) && !this.isType('newline', 1)) {
+      this.next();
+      return this.parsePostfix();
+    }
+    if (['new'].includes(token.value) && this.isType('ident', 1)) {
       this.next(); // `new Thing(...)` is just `Thing(...)`
       return this.parsePostfix();
     }

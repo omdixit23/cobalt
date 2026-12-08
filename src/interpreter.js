@@ -5,7 +5,7 @@ import { parse } from './parser.js';
 import { CobaltError, hintForName } from './errors.js';
 import { createBuiltins, programFile } from './builtins.js';
 import {
-  CobaltFunction, Builtin, Binding, BuiltinError, isTruthy, deepEqual, describeValue, stringify, snapshot, typeName,
+  CobaltFunction, CobaltClass, SuperRef, Builtin, Binding, BuiltinError, isTruthy, deepEqual, describeValue, stringify, snapshot, typeName,
 } from './values.js';
 
 const MAX_HISTORY = 1000; // ponytail: fixed cap on remembered values per variable; make configurable if someone needs more
@@ -37,6 +37,8 @@ function canCallBare(value) {
 }
 
 const IN_PLACE = new Set(['sort', 'reverse']);
+// `import fs from "fs"` and friends: other names for Cobalt's own modules.
+const STDLIB_ALIASES = { 'os.path': 'path', datetime: 'time', sqlite3: 'db', sqlite: 'db', requests: 'http', urllib: 'http', axios: 'http', 'fs/promises': 'fs', re: 'regex', typing: 'typing', dataclasses: 'typing', abc: 'typing', enum: 'typing', __future__: 'typing', asyncio: 'asyncio', hashlib: 'crypto', secrets: 'crypto', uuid: 'crypto', sys: 'os', process: 'os', child_process: 'os', subprocess: 'os', express: 'http', events: 'typing', util: 'typing', collections: 'typing', itertools: 'typing', functools: 'typing' };
 
 class ReturnSignal { constructor(value) { this.value = value; } }
 class BreakSignal { constructor(node) { this.node = node; } }
@@ -70,6 +72,7 @@ export class Interpreter {
     this.baseDir = baseDir;
     this.sources = new Map(); // imported file name -> its code, for error messages
     this.imported = new Set();
+    this.modules = new Map(); // imported module -> its exported names
     this.readLine = readLine;
     this.scriptName = scriptName;
     this.legacyName = legacyName;
@@ -204,6 +207,16 @@ export class Interpreter {
         return null;
       case 'Block':
         return this.execBlock(node.body, env);
+      case 'Class':
+        env.slots.set(node.name, newSlot(this.makeClass(node, env)));
+        return null;
+      case 'Destructure':
+        this.destructure(node, env);
+        this.checkWatchers();
+        return null;
+      case 'Import':
+        this.execImport(node, env);
+        return null;
       case 'On': {
         const watcher = { node, env, was: false };
         this.watchers = [...this.watchers.filter((w) => w.node !== node), watcher];
@@ -247,6 +260,164 @@ export class Interpreter {
       default:
         throw this.errorAt(node, `Unknown statement ${node.type}`);
     }
+  }
+
+  makeClass(node, env) {
+    const parent = node.parent ? this.evaluate(node.parent, env) : null;
+    if (parent !== null && !(parent instanceof CobaltClass)) throw this.errorAt(node.parent, `A class can only extend another class, not ${describeValue(parent)}`);
+    const cls = new CobaltClass(node.name, parent, env);
+    for (const member of node.members) {
+      if (member.kind === 'method') {
+        const fn = new CobaltFunction(member.name, member.fn.params, member.fn.body, env);
+        (member.isStatic ? cls.statics : cls.methods).set(member.name, member.isStatic ? fn : { fn, getter: member.getter });
+      } else if (member.isStatic) {
+        cls.statics.set(member.name, this.evaluate(member.value, env));
+      } else {
+        cls.fields.push(member);
+        if (member.value.type === 'Literal') cls.statics.set(member.name, member.value.value); // Python class attributes: Dog.sound
+      }
+    }
+    return cls;
+  }
+
+  // `Dog("Rex")` / `new Dog("Rex")`: a new object, its fields set, then its constructor run.
+  construct(cls, args, named, node) {
+    const instance = new Map();
+    instance.class = cls;
+    const chain = [];
+    for (let c = cls; c; c = c.parent) chain.unshift(c);
+    for (const c of chain) for (const field of c.fields) instance.set(field.name, this.evaluate(field.value, c.closure));
+    const init = cls.findMethod('constructor') ?? cls.findMethod('__init__') ?? cls.findMethod('init');
+    if (init) {
+      this.callFunction(this.bindMethod(init.fn, instance, init.owner), args, node, null, named);
+    } else { // no constructor: inputs fill the fields in order, like a Python dataclass
+      const names = chain.flatMap((c) => c.fields.map((f) => f.name));
+      if (args.length > names.length) throw this.errorAt(node, `\`${cls.name}\` takes ${names.length} input(s) but got ${args.length}`);
+      args.forEach((value, i) => instance.set(names[i], value));
+      for (const [key, value] of named ?? []) instance.set(key, value);
+    }
+    return instance;
+  }
+
+  bindMethod(fn, instance, owner) {
+    const scope = new Env(fn.closure);
+    scope.slots.set('this', newSlot(instance));
+    scope.slots.set('self', newSlot(instance));
+    scope.slots.set('super', newSlot(new SuperRef(instance, owner.parent)));
+    return new CobaltFunction(fn.name, fn.params, fn.body, scope);
+  }
+
+  // obj.name for objects, classes and `super`; undefined when there is no such member.
+  memberOf(object, name, node) {
+    if (object instanceof SuperRef) {
+      const found = object.cls?.findMethod(name === 'constructor' || name === '__init__' ? (object.cls.findMethod('constructor') ? 'constructor' : '__init__') : name);
+      if (!found) throw this.errorAt(node, `The parent class has no method \`${name}\``);
+      return this.bindMethod(found.fn, object.instance, found.owner);
+    }
+    if (object instanceof CobaltClass) {
+      for (let c = object; c; c = c.parent) if (c.statics.has(name)) return c.statics.get(name);
+      if (name === 'name') return object.name;
+      return undefined;
+    }
+    if (object instanceof Map && object.class && !object.has(name)) {
+      const found = object.class.findMethod(name);
+      if (!found) return undefined;
+      const bound = this.bindMethod(found.fn, object, found.owner);
+      return found.getter ? this.callFunction(bound, [], node) : bound;
+    }
+    return undefined;
+  }
+
+  destructure(node, env) {
+    const value = this.evaluate(node.value, env);
+    node.names.forEach((entry, i) => {
+      let item;
+      if (node.kind === 'list') {
+        if (!Array.isArray(value) && typeof value !== 'string') throw this.errorAt(node, `Can't unpack ${describeValue(value)} into names`);
+        item = entry.rest ? [...value].slice(i) : value[i];
+      } else {
+        if (!(value instanceof Map)) throw this.errorAt(node, `Can't take names out of ${describeValue(value)}`);
+        item = entry.rest ? new Map([...value].filter(([k]) => !node.names.some((n) => n.key === k))) : value.get(entry.key);
+      }
+      if (item === undefined || item === null) item = entry.fallback ? this.evaluate(entry.fallback, env) : null;
+      if (node.declare) {
+        const slot = newSlot(item, node.constant);
+        env.slots.set(entry.name, slot);
+      } else {
+        this.execSet({ name: entry.name, nameToken: node, constant: false, live: false, value: { type: 'Literal', value: item } }, env);
+      }
+    });
+  }
+
+  // `import x from "./file.cbt"`, `from helpers import add`, `import math`
+  execImport(node, env) {
+    const module = this.loadModule(node.spec, node);
+    if (node.sideEffect) return;
+    const bind = (name, value) => env.slots.set(name, newSlot(value ?? null));
+    if (node.namespace) bind(node.namespace, module);
+    if (node.defaultName) bind(node.defaultName, module.has('default') ? module.get('default') : module);
+    if (node.all) for (const [name, value] of module) bind(name, value);
+    for (const { name, as } of node.imports ?? []) {
+      if (!module.has(name)) throw this.errorAt(node, `"${node.spec}" has no \`${name}\``, hintForName(name, [...module.keys()]));
+      bind(as, module.get(name));
+    }
+  }
+
+  loadModule(spec, node) {
+    const name = spec.replace(/^node:/, '');
+    if (this.modules.has(name)) return this.modules.get(name);
+    if (!/[./\\]/.test(name) || /^[a-z_]+(\.[a-z_]+)*$/.test(name) && !name.endsWith('.cbt')) {
+      const builtin = this.stdlibModule(name);
+      if (builtin) return builtin;
+      if (!/[/\\]/.test(name) && !fs.existsSync(path.join(this.importDir ?? this.baseDir, `${name.replaceAll('.', '/')}.cbt`))) {
+        throw this.errorAt(node, `There is no module called "${spec}"`, `Cobalt's own modules: ${[...this.stdlibNames()].join(', ')}; or give a file, like "./helpers.cbt"`);
+      }
+    }
+    let file = /^[a-z_]+(\.[a-z_]+)+$/i.test(name) && !name.endsWith('.cbt') ? `${name.replaceAll('.', '/')}.cbt` : name;
+    if (!path.extname(file)) file += '.cbt';
+    let fullPath;
+    try {
+      fullPath = programFile(this.baseDir, file, this.importDir ?? this.baseDir);
+    } catch (error) {
+      throw this.errorAt(node, error.message, 'Keep the files you import in your program\'s folder');
+    }
+    if (this.modules.has(fullPath)) return this.modules.get(fullPath);
+    let source;
+    try {
+      source = fs.readFileSync(fullPath, 'utf8').replace(/^\uFEFF/, '');
+    } catch {
+      throw this.errorAt(node, `Can't find the file "${file}" to import`, `Looked in ${path.dirname(fullPath)}`);
+    }
+    const shown = path.relative(this.baseDir, fullPath) || path.basename(fullPath);
+    this.sources.set(shown, source);
+    let program;
+    try {
+      program = parse(source, 1, 1, shown);
+    } catch (error) {
+      if (error instanceof CobaltError && !error.file) Object.assign(error, { file: shown, source });
+      throw error;
+    }
+    const moduleEnv = new Env(this.builtinEnv);
+    const exports = new Map();
+    this.modules.set(fullPath, exports); // set first, so two files can import each other
+    const outerDir = this.importDir;
+    this.importDir = path.dirname(fullPath);
+    try {
+      this.execBlock(program.body, moduleEnv);
+    } finally {
+      this.importDir = outerDir;
+    }
+    for (const [key, slot] of moduleEnv.slots) exports.set(key, this.readSlot(slot, key, node));
+    return exports;
+  }
+
+  stdlibModule(name) {
+    const value = this.builtinEnv.slots.get(STDLIB_ALIASES[name] ?? name)?.value;
+    return value instanceof Map ? value : null;
+  }
+
+  stdlibNames() {
+    return [...this.builtinEnv.slots].filter(([key, slot]) => slot.value instanceof Map && /^[a-z]/.test(key)).map(([key]) => key);
   }
 
   // `x := v` changes the x this code can see (not a built-in), or makes a new one here.
@@ -498,6 +669,7 @@ export class Interpreter {
       const key = target.type === 'Index' ? this.evaluate(target.index, env) : target.name;
       if (Array.isArray(object)) object[this.checkIndex(object, key, target)] = value;
       else if (object instanceof Map) object.set(String(key), value);
+      else if (object instanceof CobaltClass) object.statics.set(String(key), value);
       else throw this.errorAt(target, `Can't change items inside ${describeValue(object)}`);
     }
     this.checkWatchers();
@@ -691,10 +863,15 @@ export class Interpreter {
 
   // `x instanceof Thing`: Cobalt objects remember their class; built-in kinds match by name.
   isInstance(value, kind) {
-    if (value instanceof Map && value.class) {
+    if (value instanceof Map && value.class && kind instanceof CobaltClass) {
       for (let cls = value.class; cls; cls = cls.parent) if (cls === kind) return true;
       return false;
     }
+    if (kind instanceof Builtin && ['int', 'float', 'num'].includes(kind.name)) return typeof value === 'number';
+    if (kind instanceof Builtin && ['str', 'String'].includes(kind.name)) return typeof value === 'string';
+    if (kind instanceof Builtin && ['list', 'tuple'].includes(kind.name)) return Array.isArray(value);
+    if (kind instanceof Builtin && kind.name === 'dict') return value instanceof Map;
+    if (kind instanceof Builtin && kind.name === 'bool') return typeof value === 'boolean';
     const name = kind?.name ?? stringify(kind);
     return typeName(value) === String(name).toLowerCase() || (name === 'Array' && Array.isArray(value)) || (name === 'Object' && value instanceof Map);
   }
@@ -753,6 +930,11 @@ export class Interpreter {
     if (callee.type === 'Member') {
       const object = this.evaluate(callee.object, env);
       if (object === null && callee.optional) return null;
+      const member = this.memberOf(object, callee.name, callee);
+      if (member !== undefined) {
+        const { args, named } = this.evaluateArgs(node.args, env);
+        return this.callFunction(member, args, node, callee, named);
+      }
       if (!(object instanceof Map && object.has(callee.name))) {
         const builtin = this.builtins.get(callee.name);
         if (!builtin) {
@@ -782,6 +964,12 @@ export class Interpreter {
         if (error instanceof BuiltinError) throw this.errorAt(node, `\`${fn.name}\`: ${error.message}`, error.hint);
         throw error;
       }
+    }
+    if (fn instanceof CobaltClass) return this.construct(fn, args, named, node);
+    if (fn instanceof SuperRef) { // `super(name)` in a constructor
+      const init = fn.cls?.findMethod('constructor') ?? fn.cls?.findMethod('__init__') ?? fn.cls?.findMethod('init');
+      if (init) this.callFunction(this.bindMethod(init.fn, fn.instance, init.owner), args, node, null, named);
+      return null;
     }
     if (!(fn instanceof CobaltFunction)) {
       const isName = calleeNode?.type === 'Identifier';
@@ -845,6 +1033,8 @@ export class Interpreter {
     }
     const object = this.evaluate(node.object, env);
     if (object === null && node.optional) return null;
+    const member = this.memberOf(object, node.name, node);
+    if (member !== undefined) return member;
     if (object instanceof Map) return object.has(node.name) ? object.get(node.name) : null;
     if (typeof object === 'string' && node.name === 'message') return object; // a caught error's `.message`
     if (node.name === 'length' && (Array.isArray(object) || typeof object === 'string')) return object.length;
