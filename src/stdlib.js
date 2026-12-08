@@ -390,7 +390,9 @@ function makeServer(interp) {
         body += chunk;
         if (body.length > 10_000_000) req.destroy();
       });
-      req.on('end', () => respond(interp, routes, statics, req, res, body));
+      req.on('end', () => {
+        try { respond(interp, routes, statics, req, res, body); } catch { if (!res.headersSent) res.writeHead(400); res.end(); } // e.g. a bad %-escape
+      });
     });
     server.on('error', (error) => process.stderr.write(`Server error: ${error.code === 'EADDRINUSE' ? `port ${port} is already in use` : error.message}\n`));
     server.listen(port, () => {
