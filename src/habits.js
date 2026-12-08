@@ -235,6 +235,43 @@ export function addHabitBuiltins(interp, table) {
   table.asyncio = ns({ run: same, gather: fn('gather', ['...'], (xs) => xs), sleep: table.wait });
   define('then', ['any', 'function'], 'value.then(x => ...)', ([value, callback], node) => call(callback, [value], node));
   define('catch', ['any', 'function?'], 'value.catch(e => ...)', ([value]) => value);
+  // ----- tests: `test "adds" => assert 1 + 1 == 2`, and Jest's describe/it/expect -----
+  define('test', ['text', 'function'], 'test "adds" => assert 1 + 1 == 2', ([name, body], node) => {
+    try {
+      interp.invoke(body, []);
+      interp.write(`  \u2713 ${name}\n`);
+    } catch (error) {
+      process.exitCode = 1;
+      interp.write(`  \u2717 ${name}: ${error.message}${error.line ? ` (line ${error.line})` : ''}\n`);
+    }
+    return null;
+  });
+  alias('it', 'test');
+  define('describe', ['text', 'function'], 'describe("math", () => { ... })', ([name, body], node) => {
+    interp.write(`${name}\n`);
+    interp.invoke(body, []);
+    return null;
+  });
+  define('assert_equal', ['any', 'any', 'text?'], 'assert_equal(add(1, 2), 3)', ([got, want, message]) => {
+    if (!deepEqual(got, want)) throw new BuiltinError(message ?? `expected ${stringify(want, true)} but got ${stringify(got, true)}`);
+    return null;
+  });
+  define('expect', ['any'], 'expect(add(1, 2)).toBe(3)', ([got]) => {
+    const check = (ok, text) => { if (!ok) throw new BuiltinError(text); return null; };
+    return ns({
+      toBe: fn('toBe', ['any'], ([want]) => check(deepEqual(got, want), `expected ${stringify(want, true)} but got ${stringify(got, true)}`)),
+      toEqual: fn('toEqual', ['any'], ([want]) => check(deepEqual(got, want), `expected ${stringify(want, true)} but got ${stringify(got, true)}`)),
+      toBeTruthy: fn('toBeTruthy', [], () => check(isTruthy(got), `expected a true value but got ${stringify(got, true)}`)),
+      toBeFalsy: fn('toBeFalsy', [], () => check(!isTruthy(got), `expected a false value but got ${stringify(got, true)}`)),
+      toContain: fn('toContain', ['any'], ([item]) => check(interp.contains(got, item, null), `expected it to contain ${stringify(item, true)}`)),
+      toBeGreaterThan: fn('toBeGreaterThan', ['number'], ([n]) => check(got > n, `expected more than ${n} but got ${stringify(got, true)}`)),
+      toBeLessThan: fn('toBeLessThan', ['number'], ([n]) => check(got < n, `expected less than ${n} but got ${stringify(got, true)}`)),
+      toThrow: fn('toThrow', [], () => {
+        try { interp.invoke(got, []); } catch { return null; }
+        throw new BuiltinError('expected it to fail, but it worked');
+      }),
+    });
+  });
   table.typing = ns({ dataclass: same, List: null, Dict: null, Optional: null, Any: null, Enum: null, field: same });
   return table;
 }

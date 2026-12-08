@@ -11,11 +11,11 @@ import { Session, createUiBuiltins } from './ui.js';
 import { openWindow } from './window.js';
 import { LOGO_SVG } from './logo.js';
 import os from 'node:os';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import crypto from 'node:crypto';
 
-const VERSION = '0.3.0';
+const VERSION = '0.6.0';
 // Inside the standalone cobalt.exe, node:sea gives access to files packed into it (the installer).
 const sea = (() => { try { const s = createRequire(process.execPath)('node:sea'); return s.isSea() ? s : null; } catch { return null; } })();
 const installedBin = path.join(process.env.LOCALAPPDATA ?? '', 'Cobalt', 'bin');
@@ -29,6 +29,10 @@ Usage:
   cobalt <file.cbt>      run a Cobalt program in its own window
   cobalt <file.cbt> --no-window   run it in this terminal instead
   cobalt <file.cbt> --dump-ui     print an app's page as data (for testing)
+  cobalt check <files>   check files for mistakes without running them
+  cobalt test [folder]   run the tests (files named *_test.cbt or test_*.cbt)
+  cobalt fmt <files>     tidy the spacing of files
+  cobalt new <name>      make a new project folder
   cobalt --install       install Cobalt on this PC (adds the command and the .cbt icon)
   cobalt --version       show the version
   cobalt --help          show this help
@@ -41,6 +45,9 @@ function main(args) {
   if (flags.has('--version') || first === '-v' || first === 'version') return console.log(`Cobalt ${VERSION}`);
   if (flags.has('--help') || first === '-h' || first === 'help') return console.log(HELP);
   if (flags.has('--install')) return install();
+  const rest = args.filter((arg) => !arg.startsWith('--')).slice(1);
+  const tools = { check: checkFiles, test: runTests, fmt: formatFiles, new: newProject };
+  if (Object.hasOwn(tools, first) && !first.endsWith('.cbt') && !fs.existsSync(first)) return tools[first](rest);
   const unknown = [...flags].filter((flag) => !['--no-window', '--dump-ui'].includes(flag));
   if (unknown.length) {
     console.error(`Error: unknown option ${unknown[0]}\nhint: run "cobalt --help" to see the options`);
@@ -56,6 +63,99 @@ function main(args) {
   if (!first) return startRepl();
   const useWindow = !flags.has('--no-window') && !flags.has('--dump-ui');
   runFile(first, { useWindow, dumpUi: flags.has('--dump-ui') });
+}
+
+// ---------- tools ----------
+function report(error, source, file) {
+  const friendly = toFriendlyError(error);
+  console.error(formatError(friendly, friendly.source ?? source, friendly.file ?? file, errorColor));
+}
+
+// `cobalt check a.cbt b.cbt`: reads each file and reports mistakes, without running anything.
+function checkFiles(files) {
+  if (!files.length) files = findFiles('.', (name) => name.endsWith('.cbt'));
+  let bad = 0;
+  for (const file of files) {
+    let source;
+    try {
+      source = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
+      parse(source);
+      console.log(`ok   ${file}`);
+    } catch (error) {
+      bad++;
+      if (source === undefined) console.error(`Error: can't find the file "${file}"`);
+      else report(error, source, path.basename(file));
+    }
+  }
+  console.log(bad ? `\n${bad} of ${files.length} file(s) have mistakes` : `\nAll ${files.length} file(s) look right`);
+  process.exitCode = bad ? 1 : 0;
+}
+
+function findFiles(folder, keep) {
+  const found = [];
+  for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
+    if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+    const full = path.join(folder, entry.name);
+    if (entry.isDirectory()) found.push(...findFiles(full, keep));
+    else if (keep(entry.name)) found.push(full);
+  }
+  return found;
+}
+
+// `cobalt test`: runs every test file; `test "name" => ...` blocks inside report pass or fail.
+function runTests([folder = '.']) {
+  const isTest = (name) => /(^test_.*|_test|\.test)\.cbt$/.test(name);
+  const files = fs.existsSync(folder) && fs.statSync(folder).isFile() ? [folder] : findFiles(folder, isTest);
+  if (!files.length) {
+    console.log('No test files found. Name them like math_test.cbt, and write: test "adds" => assert 1 + 1 == 2');
+    return;
+  }
+  let failed = 0;
+  for (const file of files) {
+    console.log(`\n${file}`);
+    const result = spawnSync(process.execPath, [...(sea ? [] : [process.argv[1]]), file, '--no-window'], { stdio: 'inherit', env: { ...process.env, COBALT_TEST: '1' } });
+    if (result.status !== 0) failed++;
+  }
+  console.log(failed ? `\n${failed} of ${files.length} test file(s) failed` : `\nAll ${files.length} test file(s) passed`);
+  process.exitCode = failed ? 1 : 0;
+}
+
+// `cobalt fmt`: tabs to two spaces, no spaces at line ends, at most one blank line in a row, a final newline.
+function formatFiles(files) {
+  if (!files.length) files = findFiles('.', (name) => name.endsWith('.cbt'));
+  for (const file of files) {
+    const before = fs.readFileSync(file, 'utf8');
+    const after = before.replace(/\r\n/g, '\n')
+      .replace(/^[\t ]+/gm, (indent) => indent.replace(/\t/g, '  '))
+      .replace(/[ \t]+$/gm, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .replace(/\n*$/, '\n');
+    if (after !== before.replace(/\r\n/g, '\n')) {
+      fs.writeFileSync(file, after);
+      console.log(`tidied ${file}`);
+    } else {
+      console.log(`ok     ${file}`);
+    }
+  }
+}
+
+// `cobalt new my-app`: a folder with a starter program and a test.
+function newProject([name]) {
+  if (!name || !/^[\w.-]+$/.test(name)) {
+    console.error('Error: give the project a name, like: cobalt new my-app');
+    process.exitCode = 1;
+    return;
+  }
+  if (fs.existsSync(name)) {
+    console.error(`Error: "${name}" already exists`);
+    process.exitCode = 1;
+    return;
+  }
+  fs.mkdirSync(name);
+  fs.writeFileSync(path.join(name, 'main.cbt'), `// ${name}\nimport { greet } from "./lib.cbt"\n\ncount := 0\nwindow "${name}" =>\n  title greet("world")\n  text "Clicked {count} times"\n  button "Click me", kind: "primary" => count += 1\n`);
+  fs.writeFileSync(path.join(name, 'lib.cbt'), 'export function greet(name) {\n  return "Hello, " + name + "!"\n}\n');
+  fs.writeFileSync(path.join(name, 'lib_test.cbt'), 'import { greet } from "./lib.cbt"\n\ntest "greets by name" => assert greet("Ada") == "Hello, Ada!"\n');
+  console.log(`Made ${name}/ with main.cbt, lib.cbt and lib_test.cbt\n\n  cd ${name}\n  cobalt main.cbt     run it\n  cobalt test         run the tests`);
 }
 
 // Runs install.ps1: from the Cobalt folder with Node, or the copy packed inside cobalt.exe.

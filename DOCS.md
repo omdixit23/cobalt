@@ -457,28 +457,169 @@ Blocks that span several lines work too: after a line ending in `=>`, Cobalt wai
 
 ## 19. Coming from other languages
 
-| You might write | In Cobalt |
+Cobalt understands JavaScript and Python habits, so code you (or a chatbot) write that way just runs.
+Both styles below are real Cobalt, and you can mix them with Cobalt's own style in one file.
+
+```cobalt
+// JavaScript style
+const prices = [3, 8, 12];
+let total = 0;
+for (const p of prices) {
+  if (p > 5 && p < 20) {
+    total += p;
+  } else {
+    console.log("skipped", p);
+  }
+}
+console.log(`total: ${total}`, prices.map(p => p * 2), prices.includes(8));
+```
+
+```cobalt
+# Python style
+def grade(score):
+    if score >= 90:
+        return "A"
+    elif score >= 80:
+        return "B"
+    return "C"
+
+scores = {"ada": 95, "bo": 82}
+for name, score in scores.items():
+    print(f"{name}: {grade(score)}")
+print([s * 2 for s in range(5) if s % 2 == 0], "ada" in scores)
+```
+
+| Works in Cobalt | Cobalt's own way |
 |---|---|
 | `let x = 1` / `var x = 1` / `x = 1` | `x := 1` |
 | `const X = 1` | `lock X := 1` |
 | `print(x)` / `console.log(x)` | `out x` |
-| `input("Name?")` | `in "Name?"` |
-| `def f(a):` / `function f(a) { }` | `fx f a =>` |
+| `def f(a):` / `function f(a) { }` / `(a) => a * 2` / `lambda a: a * 2` | `fx f a =>` |
 | `return x` | `give x` |
-| `if` / `elif` / `else` | `? cond =>` / `\| cond =>` / `\| _ =>` |
-| `switch` / `match` | `value ? pattern => ... \| _ => ...` |
-| `for x in list` | `list each x =>` |
-| `while cond` | `loop cond =>` |
+| `if` / `elif` / `else if` / `else`, `a ? b : c`, `b if a else c` | `? cond =>` / `\| _ =>` |
+| `switch` / `match` with `case` | `value ? pattern => ...` |
+| `for x in list`, `for (const x of list)`, `for (let i = 0; i < n; i++)` | `list each x =>` |
+| `while cond`, `do { } while (cond)` | `loop cond =>` |
 | `break` / `continue` | `stop` / `skip` |
-| `throw` / `catch` | `fail` / `\| trap` |
-| `import` | `use` |
-| `x in list` | `list has x` |
-| `&&` / `\|\|` / `!` | `and` / `or` / `not` |
-| `# comment` / `// comment` | `~ comment` |
-| `None` / `null` | `nil` |
-| `x++` | `x += 1` |
+| `throw` / `raise`, `try` / `catch` / `except` / `finally` | `fail` / `\| trap` |
+| `x in list`, `x not in list`, `x is None` | `list has x` |
+| `&&` / `\|\|` / `!`, `===` | `and` / `or` / `not`, `==` |
+| `# comment`, `// comment`, `/* comment */` | `~ comment` |
+| `None` / `null` / `undefined` | `nil` |
+| `'text'`, `` `text ${x}` ``, `f"text {x}"` | `"text {x}"` |
+| `x++`, `;` at line ends, `{ }` blocks, `:` blocks | `x += 1`, new lines, indentation |
+| `[x * 2 for x in xs]`, `xs[1:3]`, `...spread`, `const [a, b] = xs` | `xs >> map fx x => x * 2` |
+| `.push` `.append` `.toUpperCase()` `.strip()` `.join` `len()` `range()` `Math.*` `JSON.*` | the same built-ins |
 
-Cobalt notices most of these and tells you the right way.
+## Classes
+
+```cobalt
+class Animal {
+  constructor(name) {
+    this.name = name;
+  }
+  speak() {
+    return `${this.name} makes a sound`;
+  }
+}
+
+class Dog extends Animal {
+  speak() {
+    return super.speak() + " (woof)";
+  }
+}
+
+rex := Dog("Rex")
+out rex.speak(), rex instanceof Animal
+```
+
+Python classes work too: `class Dog(Animal):`, `def __init__(self, name):`, `self.name = name`, `super().__init__(name)`.
+A class with fields and no constructor fills its fields in order: `class Point: x = 0; y = 0` then `Point(3, 4)`.
+`static` members, `get` properties, `enum Color { Red, Green }` and `@decorators` are understood; `interface` and `type` lines (types only) are skipped.
+
+## Modules
+
+Every file is a module. Import what another file defines:
+
+```
+import { add } from "./math.cbt"      ~ or: from math_helpers import add
+import * as helpers from "./helpers.cbt"
+import db                             ~ one of Cobalt's own modules
+```
+
+`export` in front of a definition is allowed (everything at the top of a file can be imported anyway).
+`use "file.cbt"` still runs a file and shares all of its names.
+
+## Standard library
+
+Import these by name: `import fs`, `from crypto import sha256`, `const http = require("http")`.
+Python and Node names work too (`re`, `requests`, `sqlite3`, `hashlib`, `datetime`, `os.path`...).
+
+| Module | What it does |
+|---|---|
+| `fs` | `read`, `write`, `append`, `exists`, `list`, `mkdir`, `remove`, `copy`, `rename`, `read_json`, `write_json`, `lines` (files in your program's folder) |
+| `path` | `join`, `basename`, `dirname`, `extname`, `splitext` |
+| `os` | `args`, `env`, `platform`, `cwd`, `run "command"` (its output), `system`, `exit` |
+| `time` | `now`, `today`, `iso`, `parse`, `format(ms, "YYYY-MM-DD HH:mm")`, `add_days`, `days_between`, `weekday`, `sleep` |
+| `random` | `random`, `int`/`randint`, `choice`, `shuffle`, `sample`, `uniform` |
+| `json` / `csv` | `parse`, `stringify`, `read`, `write` |
+| `regex` | `test`, `match`, `search`, `find_all`, `replace`, `split` |
+| `http` | `get`, `post`, `put`, `patch`, `delete` (answers have `status`, `ok`, `text`, `json`), and `server()` |
+| `db` | SQLite: `open "app.db"`, then `query`, `one`, `run` with `?` placeholders, and `insert`, `find`, `update`, `delete` |
+| `crypto` | `sha256`, `md5`, `hmac`, `uuid`, `token`, `hash_password`, `check_password`, `jwt_sign`, `jwt_verify`, `base64` |
+| `template` | `render("Hi {{name}}", {name: "Ada"})` |
+| `validate` | `email`, `url`, `number`, `phone`, `length` |
+| `zip`, `log`, `cache`, `math` | `compress`/`decompress`, `info`/`warn`/`error`, `memo(fn)`, math functions |
+
+```cobalt
+import db
+from crypto import hash_password, check_password
+
+users := db.open(":memory:")
+users.run("CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, password TEXT)")
+users.insert("users", {name: "Ada", password: hash_password("secret")})
+ada := users.one("SELECT * FROM users WHERE name = ?", "Ada")
+out ada.name, check_password("secret", ada.password)
+```
+
+A web server (a REST API) is a few lines:
+
+```
+import http
+import db
+
+store := db.open("todos.db")
+store.run("CREATE TABLE IF NOT EXISTS todos (id INTEGER PRIMARY KEY, text TEXT)")
+
+app := http.server()
+app.static("public")                                   ~ serves public/index.html and friends
+app.get("/api/todos", req => store.find("todos"))      ~ maps and lists are sent as JSON
+app.post("/api/todos", req => {status: 201, body: {id: store.insert("todos", {text: req.json.text})}})
+app.get("/api/todos/:id", req => store.one("SELECT * FROM todos WHERE id = ?", req.params.id))
+app.listen(3000)
+```
+
+Each request has `method`, `path`, `params`, `query`, `headers`, `body`, `json` and `text`.
+
+## Tools
+
+| Command | What it does |
+|---|---|
+| `cobalt new my-app` | makes a project folder with a starter app and a test |
+| `cobalt check` | reports mistakes in every `.cbt` file without running them |
+| `cobalt test` | runs files named `*_test.cbt` or `test_*.cbt` |
+| `cobalt fmt` | tidies spacing |
+
+Tests are `test "name" => ...` blocks (or Jest's `describe`/`it`/`expect`):
+
+```cobalt
+fx add a, b => a + b
+test "adds" => assert add(1, 2) == 3
+test "lists" => assert_equal [1, 2] + [3], [1, 2, 3]
+describe("math", () => {
+  it("multiplies", () => { expect(2 * 3).toBe(6) })
+})
+```
 
 ## 20. Windows
 

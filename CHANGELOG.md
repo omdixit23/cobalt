@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
+
+- Code written JavaScript- or Python-style now runs: `if`/`else`, `for`, `while`, `function`/`def`, arrows and lambdas, `let`/`const`, `return`, `switch`/`match`, `try`/`catch`, `{ }` and `:` blocks, `//` and `#` comments, `'` and backtick strings, `print`, `console.log` and their usual built-ins.
+- Classes (`class`, `extends`, `super`, `static`, getters), enums, destructuring, spread, comprehensions, slices, `async`/`await`.
+- Modules: `import`/`export`/`from ... import` between files.
+- Standard library: `fs`, `path`, `os`, `time`, `random`, `json`, `csv`, `regex`, `http` (requests and a web server), `db` (SQLite), `crypto` (passwords, JWT, hashes), `template`, `validate`, `zip`, `log`, `cache`.
+- Tools: `cobalt new`, `cobalt check`, `cobalt test`, `cobalt fmt`.
+
+## Earlier
 
 - Mac download: `cobalt.pkg` for Apple Silicon and Intel, built and tested on GitHub's Mac machines.
 - On a Mac without Chrome, Edge or Brave, apps open in the default browser.

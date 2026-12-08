@@ -414,7 +414,7 @@ function respond(interp, routes, statics, req, res, body) {
   for (const { folder, prefix } of statics) {
     if (req.method !== 'GET' || !url.pathname.startsWith(prefix)) continue;
     const target = path.join(folder, decodeURIComponent(url.pathname.slice(prefix.length)) || 'index.html');
-    if (!target.startsWith(folder)) continue; // no ../ escapes
+    if (target !== folder && !target.startsWith(folder + path.sep)) continue; // no ../ escapes
     const real = fs.existsSync(target) && fs.statSync(target).isDirectory() ? path.join(target, 'index.html') : target;
     if (fs.existsSync(real)) {
       res.writeHead(200, { 'content-type': MIME[path.extname(real)] ?? 'application/octet-stream' });
