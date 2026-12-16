@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 24 }
+        with: { node-version: 24.19.0 }  # 24.x newer than this crashes on Intel Macs (dyld thread-local)
       - run: npm test
       - run: npm install --prefix tools/.postject postject@1.0.0-alpha.6
       - run: node tools/build-exe.mjs
