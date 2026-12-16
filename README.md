@@ -35,6 +35,21 @@ window "Counter" =>
 
 These four lines are a whole app. Run them and a window opens, and the number updates every time you click.
 
+<table>
+  <tr>
+    <td><a href="examples/ledger.cbt"><img src="assets/screenshots/ledger.png" alt="Ledger, a money tracker made in Cobalt, with a balance, a donut chart and a line chart"></a></td>
+    <td><a href="examples/studyhub"><img src="assets/screenshots/studyhub.png" alt="Study Hub, a multi-page study app made in Cobalt, with a sidebar, stats and a pie chart"></a></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Ledger</b>: a money tracker with charts and undo</td>
+    <td align="center"><b>Study Hub</b>: tasks, notes and a focus timer</td>
+  </tr>
+</table>
+
+Both are real Cobalt programs in [`examples/`](examples). Run `cobalt examples/ledger.cbt` to open one.
+
+> **New in 0.6:** write JavaScript- or Python-style code, classes and modules, a standard library (files, HTTP, SQLite, crypto and more) and the `new`, `check`, `test` and `fmt` commands. See the [changelog](CHANGELOG.md).
+
 ## Contents
 
 - [Install](#install)
@@ -120,7 +135,7 @@ age := 15
 | **Watchers** `on` | Run code each time a condition *becomes* true. |
 | **Friendly errors** | Errors say what went wrong in plain words and give a hint. |
 
-The full guide is in **[DOCS.md](DOCS.md)**. It has 21 short sections, and every code example in it is run by the tests.
+The full guide is in **[DOCS.md](DOCS.md)**. It has short sections, and every code example in it is run by the tests.
 
 ## Apps
 
@@ -215,7 +230,14 @@ src/window.js       opens the app window and keeps it in sync
 src/cli.js          the cobalt command and the interactive mode
 ```
 
-`cobalt.exe` is a [Node.js single executable application](https://nodejs.org/api/single-executable-applications.html): Node.js and Cobalt packed into one file. Build it with `node tools/build-exe.mjs` (on a Mac this makes `dist/cobalt`; `cobalt.pkg` is built by `.github/workflows/mac.yml`) (it needs `npm install --prefix tools/.postject postject@1.0.0-alpha.6`).
+`cobalt.exe` is a [Node.js single executable application](https://nodejs.org/api/single-executable-applications.html): Node.js and Cobalt packed into one file. To build it:
+
+```powershell
+npm install --prefix tools/.postject postject@1.0.0-alpha.6
+node tools/build-exe.mjs
+```
+
+On a Mac this makes `dist/cobalt`. `cobalt.pkg` is built on GitHub by [`.github/workflows/mac.yml`](.github/workflows/mac.yml) for every release.
 
 Run all the tests with `npm test`. That covers every example, every error case, the app checks and every docs example.
 

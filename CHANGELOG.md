@@ -1,10 +1,15 @@
 # Changelog
 
+## 0.6.2
+
+- Fixed: the Study Hub example (and any `(? a == b => x | _ => y)` inside brackets) stopped with "Expected `=>` after the check". `b => x` was read as a JavaScript arrow action.
+- The app tests now load every app example, so a broken example fails the tests.
+
 ## 0.6.1
 
 - JavaScript `switch` now runs on into the cases below until `break`, like JavaScript.
 - `for (let i = 0; ...)` gives each pass its own `i`, so functions made in the loop keep their own value.
-- One-line blocks like `function f() { a; b }` run correctly, and `"${x}"` in normal text keeps its `.
+- One-line blocks like `function f() { a; b }` run correctly, and `"${x}"` in normal text keeps its `$`.
 - The web server answers a bad request with 400 instead of stopping.
 - Fixed the cobalt.exe build.
 

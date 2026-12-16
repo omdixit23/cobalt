@@ -1,5 +1,6 @@
 // Drives example apps the way the window does (clicks, typing, keys) and checks the page updates.
 import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { parse } from '../src/parser.js';
@@ -109,6 +110,12 @@ check('game: arrow keys move the player', () => {
 
 check('clock and every example build without errors', () => {
   for (const name of ['clock', 'counter']) equal(start(example(name)).tree().error, null, `${name} error`);
+  // Every app example, multi-file ones too, through the real command.
+  const apps = ['counter', 'todo', 'form', 'game', 'clock', 'ledger', 'portfolio', 'studyhub/main'];
+  for (const name of apps) {
+    const run = spawnSync(process.execPath, [path.join(root, 'src', 'cli.js'), path.join(root, 'examples', `${name}.cbt`), '--dump-ui'], { encoding: 'utf8' });
+    if (run.status !== 0 || JSON.parse(run.stdout).error) throw new Error(`${name}: ${run.stderr || JSON.parse(run.stdout).error}`);
+  }
 });
 
 check('friendly errors for app mistakes', () => {

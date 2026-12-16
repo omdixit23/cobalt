@@ -1,0 +1,8 @@
+~ `? a == b => ...` inside brackets: `b => ...` is the check, not a JS arrow action.
+i := 0
+j := 0
+out (? i == j => "same" | _ => "different")
+f := fx a, kind: "x" => out kind
+f 1, kind: (? i == j => "primary" | _ => "ghost")
+xs := [1, 2]
+out (? len(xs.map(x => x * 2)) == 2 => "arrows still work" | _ => "no")

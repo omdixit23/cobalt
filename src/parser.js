@@ -1307,7 +1307,8 @@ class Parser {
       if (start.type === 'ident' && start.value === '_') this.next();
       else {
         if (start.type === 'ident' && ['else', 'otherwise'].includes(start.value) && this.is('=>', 1)) this.fail(`Write \`_\` for "everything else"`, start, 'Like: | _ => out "kid"');
-        test = this.parsePipe();
+        // `? i == j => ...`: the `=>` ends the test, it never makes `j => ...` an action.
+        test = this.within({ noArrow: true }, () => this.parsePipe());
       }
       cases.push({ test, body: this.parseBody('after the check', 'Like: ? age >= 18 => out "adult" | _ => out "kid"'), token: start });
       if (!this.is('|')) break;
