@@ -601,6 +601,66 @@ app.listen(3000)
 
 Each request has `method`, `path`, `params`, `query`, `headers`, `body`, `json` and `text`.
 
+## New shorthand (0.7)
+
+```cobalt
+n := 0
+loop until n >= 3 =>
+  n := n + 1
+
+[1, 2, 3, 4] each x where x > 2 =>
+  out x
+
+out 1..10 by 3
+out 10..1 by 2
+age := 15
+out age between 13 and 19
+```
+
+- `loop until cond =>` repeats until the check is true.
+- `list each x where cond =>` runs only for items that pass.
+- `a..b by step` counts in steps (it counts down when `a` is bigger).
+- `x between a and b` is `x >= a and x <= b`.
+
+## Bigger library (0.7)
+
+All of these are `import name` away. Every action checks its inputs and answers with a plain-English error and a hint.
+
+| Module | What it does |
+|---|---|
+| `math` | `gcd`, `lcm`, `factorial`, `fib`, `is_prime`, `primes`, `factors`, `comb`, `perm`, `roman`, `from_roman`, `ordinal`, `words`, `to_base`, `lerp`, `collatz`... |
+| `stats` | `mean`, `median`, `mode`, `stdev`, `variance`, `percentile`, `quartiles`, `outliers`, `correlation`, `linreg`, `zscores`, `moving_average`, `histogram`, `describe`... |
+| `units` | `convert(5, "km", "mi")` (length, mass, volume, time, speed, data, area, energy, pressure, angle, power, force, temperature `"C"`/`"F"`/`"K"`), `human_bytes`, `human_time`, `parse_duration` |
+| `money` | `format`, `parse`, `split` (no lost cents), `tip`, `discount`, `compound`, `loan_payment`, `amortize`, `roi`, `cagr`, `break_even` |
+| `geometry`, `vec`, `matrix`, `bits` | distances, polygon area, convex hull; vectors; `mul`, `det`, `inverse`, `solve`, `pow`; bit tricks |
+| `calc` | a safe calculator: `calc.eval("2*(3+4)^2 - x", {x: 8})`, `calc.rpn` |
+| `string` | `slugify`, `camel`, `snake`, `kebab`, `title`, `truncate`, `wrap`, `levenshtein`, `similarity`, `closest`, `soundex`, `plural`, `commas`, `dedent`, `strip_html`, `escape_html`, `template`... |
+| `time` (more) | `add`, `subtract`, `diff`, `start_of`, `end_of`, `is_leap`, `days_in_month`, `week_number`, `age`, `relative`, `parts`, `long`, `in_zone`, `calendar`, `countdown`, `dates_between` |
+| `lists` | `chunk`, `take`, `drop`, `group_by`, `count_by`, `partition`, `sort_by`, `min_by`, `max_by`, `uniq_by`, `pluck`, `flatten`, `window`, `pairs`, `scan`, `transpose`, `binary_search`... (the common ones also work without `lists.`) |
+| `sets` | `union`, `intersection`, `difference`, `is_subset`, `powerset`, `combinations`, `permutations`, `product` |
+| `graph`, `grid`, `heap`, `trie` | `bfs`, `dfs`, `path` (cheapest route), `components`, `topo_sort`; grid `neighbors`, `flood_fill`, `shortest_path`, `maze`, `life_step`; priority queue; word completion |
+| `algo`, `diff`, `semver` | sorting, `lcs`, `knapsack`, `n_queens`, `hanoi`, `sudoku`; line diffs; version compare and `bump` |
+| `color` | `to_hex`, `to_hsl`, `mix`, `lighten`, `darken`, `complement`, `contrast`, `palette`, `text_on` |
+| `encode`, `url` | `base64`, `hex`, `binary`, `morse`; `url.parse`, `url.build`, `query_parse` |
+| `yaml`, `ini`, `toml` | `parse` and `dump` for config files |
+| `md`, `html`, `svg`, `term` | Markdown to HTML; safe HTML builders; SVG shapes and `bar_chart` / `line_chart` / `pie_chart`; colours, `box`, `table`, `bar_chart`, `spark`, `tree` for the terminal |
+| `img`, `sound` | draw and save a PNG (`img.new`, `circle`, `line`, `save`); play notes from a WAV (`sound.save("C4:0.2 E4:0.2 G4:0.4", "tune")`) |
+| `rng`, `game`, `fake` | seeded random (same seed, same numbers); dice `"2d6+3"`, cards, blackjack, wordle, tic-tac-toe AI; fake names, emails, users, lorem text |
+| `cipher`, `intl`, `emitter`, `state` | caesar, vigenere, rot13; numbers and dates in any language; event emitters; state machines |
+
+```cobalt
+import stats
+import units
+import string
+import graph
+import term
+
+out stats.mean([1, 2, 3, 4]), units.convert(100, "C", "F"), string.slugify("Hello World!")
+roads := {a: {b: 1, c: 5}, b: {c: 1}, c: {}}
+out graph.path(roads, "a", "c"), graph.distance(roads, "a", "c")
+out term.spark([1, 3, 2, 8, 5])
+```
+
 ## Tools
 
 | Command | What it does |
@@ -623,7 +683,7 @@ describe("math", () => {
 
 ## 20. Windows
 
-Put a `window` block in a program and it opens as its own app window. The block is re-run every time something changes, so the window always matches your values.
+Put a `window` block in a program and it opens as a page in your normal browser (a new tab). Set `COBALT_BROWSER` to a browser program to use another one. The block is re-run every time something changes, so the page always matches your values.
 
 ```cobalt
 count := 0

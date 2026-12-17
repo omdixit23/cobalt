@@ -741,7 +741,13 @@ export class Interpreter {
         if (!node.left || !node.right) {
           throw this.errorAt(node, 'A range needs both ends, like 1..10', 'Open ranges like 18.. only work as patterns in a `?` check');
         }
-        return this.range(this.evaluate(node.left, env), this.evaluate(node.right, env), node);
+        return this.range(this.evaluate(node.left, env), this.evaluate(node.right, env), node, node.step ? this.evaluate(node.step, env) : null);
+      case 'Between': {
+        const value = this.evaluate(node.value, env);
+        const low = this.evaluate(node.low, env);
+        const high = this.evaluate(node.high, env);
+        return this.binary('>=', value, low, node) && this.binary('<=', value, high, node);
+      }
       case 'Call':
         return this.evaluateCall(node, env);
       case 'Index':
@@ -884,12 +890,13 @@ export class Interpreter {
     if (size > MAX_SIZE) throw this.errorAt(node, `That would make something with ${size} items; the limit is ${MAX_SIZE}`);
   }
 
-  range(start, end, node) {
+  range(start, end, node, by = null) {
     if (!Number.isInteger(start) || !Number.isInteger(end)) {
       throw this.errorAt(node, `Ranges need whole numbers, like 1..10, but got ${describeValue(start)} and ${describeValue(end)}`);
     }
-    this.checkSize(Math.abs(end - start) + 1, node);
-    const step = start <= end ? 1 : -1;
+    if (by !== null && (typeof by !== 'number' || by <= 0)) throw this.errorAt(node, `The step after \`by\` must be a number above 0, but got ${describeValue(by)}`, 'Like: 1..10 by 2');
+    this.checkSize(Math.floor(Math.abs(end - start) / (by ?? 1)) + 1, node);
+    const step = (start <= end ? 1 : -1) * (by ?? 1);
     const result = [];
     for (let i = start; step > 0 ? i <= end : i >= end; i += step) result.push(i);
     return result;

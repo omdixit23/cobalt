@@ -1,0 +1,39 @@
+#ffa500 [225, 80, 52] #7e9bf1 21
+SGVsbG8sIENvYmFsdCE= Hello ... --- ... 01001000 01101001
+example.com 8080 /a/b two https://example.com:8080/a/b?x=1&y=two#top
+{name: "Cobalt", version: 0.7, tags: ["fast", "simple"], author: {name: "Om", age: 14}, items: [{id: 1, ok: true}, {id: 2, ok: false}]}
+name: Cobalt
+version: 0.7
+tags:
+  - fast
+  - simple
+author:
+  name: Om
+  age: 14
+items:
+  - id: 1
+    ok: true
+  - id: 2
+    ok: false
+
+{db: {host: "localhost", port: 5432}}
+{title: "x", owner: {name: "Om", list: [1, 2]}}
+<h1 id="hi">Hi</h1>
+<p>Some <strong>bold</strong> and <code>code</code> and <a href="https://x.com">a link</a></p>
+<ul><li>one</li><li>two</li></ul>
+<p class="x">a &lt; b</p> <table><thead><tr><th>a</th><th>b</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table>
+true <circle cx="10" cy="10" r="5" fill="red"/>
+┌──────┬─────┐
+│ Name │ Age │
+├──────┼─────┤
+│ Ada  │ 36  │
+│ Bo   │ 5   │
+└──────┴─────┘
+▁▃▂█▅ [########............] 40% a  █████ 3
+bb ██████████ 6
+├── a
+│   ├── b: 1
+│   └── c
+│       ├── 0: 1
+│       └── 1: 2
+└── d: 2

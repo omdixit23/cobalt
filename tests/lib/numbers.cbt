@@ -1,0 +1,17 @@
+import math
+import stats
+import units
+import money
+import geometry
+import vec
+import matrix
+import calc
+import bits
+out math.gcd(12, 18), math.lcm(4, 6), math.factorial(5), math.fib(10), math.is_prime(97)
+out math.roman(1994), math.from_roman("MCMXCIV"), math.ordinal(22), math.words(1234)
+out stats.mean([1, 2, 3, 4]), stats.median([3, 1, 2]), stats.linreg([1, 2, 3], [2, 4, 6])
+out units.convert(100, "C", "F"), units.convert(1, "mi", "km"), units.human_bytes(1500000)
+out money.format(1234.5), money.split(100, 3)
+out geometry.distance([0, 0], [3, 4]), vec.dot([1, 2, 3], [4, 5, 6])
+out matrix.mul([[1, 2], [3, 4]], [[5, 6], [7, 8]]), matrix.det([[1, 2], [3, 4]])
+out calc.eval("2*(3+4)^2 - x", {x: 8})

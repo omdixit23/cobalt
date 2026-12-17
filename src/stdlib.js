@@ -11,15 +11,27 @@ import { createRequire } from 'node:module';
 import { Worker, MessageChannel, receiveMessageOnPort } from 'node:worker_threads';
 import { BuiltinError, CobaltFunction, isTruthy, stringify, toPlain, fromPlain } from './values.js';
 import { defineBuiltin, programFile, sleep } from './builtins.js';
+import { LIBRARIES } from './lib/index.js';
 
 export function createStdlib(interp, table) {
   const modules = new Map();
+  // Makes a module, or adds to one that exists (never replacing a name that is already there).
+  // Library files: a stray JavaScript TypeError/RangeError becomes a plain Cobalt error, never a stack trace.
+  let safe = false;
+  const tame = (run) => (...args) => {
+    try { return run(...args); } catch (error) {
+      if (error instanceof TypeError || error instanceof RangeError || error instanceof URIError) throw new BuiltinError("that input did not work here", "Check the kinds and sizes of the values you passed");
+      throw error;
+    }
+  };
   const module = (name, entries, ...aliases) => {
-    const map = new Map();
+    const existing = modules.get(name);
+    const map = existing ?? new Map();
     for (const [key, spec] of Object.entries(entries)) {
+      if (existing?.has(key)) continue;
       if (Array.isArray(spec) && typeof spec[1] === 'function') {
         const holder = {};
-        defineBuiltin(holder, key, spec[0], `${name}.${key}(...)`, spec[1], spec[2] ?? false);
+        defineBuiltin(holder, key, spec[0], `${name}.${key}(...)`, safe ? tame(spec[1]) : spec[1], spec[2] ?? false);
         map.set(key, holder[key]);
       } else {
         map.set(key, spec);
@@ -287,6 +299,12 @@ export function createStdlib(interp, table) {
     open: [['text?'], ([name = ':memory:']) => openDatabase(name === ':memory:' ? name : file(name))],
     connect: [['text?'], ([name = ':memory:']) => openDatabase(name === ':memory:' ? name : file(name))],
   }, 'sqlite', 'sqlite3', 'database');
+
+  // ----- the big library: each file adds its own modules -----
+  const kit = { module, modules, interp, table, define: (name, types, usage, run) => defineBuiltin(table, name, types, usage, tame(run)), call, file, plainMap, guard, BuiltinError, CobaltFunction, isTruthy, stringify, toPlain, fromPlain, fs, path, zlib, crypto };
+  safe = true;
+  for (const install of LIBRARIES) install(kit);
+  safe = false;
 
   return modules;
 }

@@ -1,0 +1,38 @@
+import string
+import time
+import lists
+import sets
+import graph
+import grid
+import heap
+import trie
+import diff
+import semver
+import algo
+out string.slugify("Héllo World!"), string.camel("my var name"), string.snake("MyVarName"), string.title("hello big world")
+out string.levenshtein("kitten", "sitting"), string.soundex("Robert"), string.plural(2, "city"), string.wrap("the quick brown fox jumps", 10)
+out time.format(time.add("2026-01-31", 1, "month"), "YYYY-MM-DD")
+out time.diff("2026-01-01", "2026-12-25", "days"), time.week_number("2026-12-25"), time.age("2000-06-15", "2026-06-14")
+out time.relative("2026-01-01", "2026-01-04")
+out time.calendar(2026, 12)
+out lists.chunk([1,2,3,4,5], 2), chunk([1,2,3,4], 3), take([1,2,3], 2), lists.window([1,2,3,4], 2)
+out group_by([1,2,3,4,5,6], fx n => n % 3)
+out sort_by(["bb", "a", "ccc"], (fx s => len s), "desc"), partition([1,2,3,4], fx n => n > 2)
+out sets.union([1,2],[2,3]), sets.combinations([1,2,3], 2), len(sets.permutations([1,2,3]))
+g := graph.from_edges([["a","b"],["b","c"],["a","d"],["d","c"]])
+out graph.bfs(g, "a"), graph.path(g, "a", "c"), graph.components(g)
+w := {a: {b: 1, c: 5}, b: {c: 1}, c: {}}
+out graph.path(w, "a", "c"), graph.distance(w, "a", "c"), graph.topo_sort(w)
+maze := grid.from_text("S.#\n..#\n#.G")
+out grid.shortest_path(maze, [0,0], [2,2], "#")
+h := heap.new()
+heap.push(h, 3, "c")
+heap.push(h, 1, "a")
+heap.push(h, 2, "b")
+out heap.pop(h), heap.pop(h), heap.size(h)
+t := trie.build(["car", "card", "care", "dog"])
+out trie.complete(t, "car"), trie.has(t, "dog"), trie.has(t, "do")
+out diff.unified("a\nb\nc", "a\nx\nc")
+out semver.bump("1.2.3", "minor"), semver.sort(["1.10.0", "1.2.0", "1.2.0-beta"])
+out algo.merge_sort([5,2,9,1]), algo.lcs("ABCBDAB", "BDCABA"), algo.n_queens(6), algo.knapsack([[1,1],[3,4],[4,5],[5,7]], 7)
+out grid.life_step([[0,1,0],[0,1,0],[0,1,0]])

@@ -30,7 +30,7 @@ const HABITS = {
 // These habit words make sense alone on a line.
 const ALONE_OK = new Set(['return', 'break', 'continue', 'pass', 'throw', 'raise', 'do']);
 // Words that never start an input of a bracketless call.
-const NOT_ARGUMENT = new Set(['in', 'is', 'if', 'else', 'elif', 'of', 'as', 'instanceof', 'catch', 'except', 'finally', 'case', 'default']);
+const NOT_ARGUMENT = new Set(['between', 'by', 'where', 'in', 'is', 'if', 'else', 'elif', 'of', 'as', 'instanceof', 'catch', 'except', 'finally', 'case', 'default']);
 // Types written after a name, like `x: int` or `-> str`, are read and skipped.
 const TYPE_END = new Set(['=', ',', ')', '=>', ';', ':=']);
 
@@ -184,6 +184,11 @@ class Parser {
           return this.parseFunctionDeclaration();
         case 'loop': {
           this.next();
+          if (this.isWord('until') && !NAME_USE.has(this.peek(1).value)) { // `loop until done =>`
+            const word = this.next();
+            const test = this.node('Unary', word, { op: 'not', operand: this.parseExpression() });
+            return this.node('Loop', token, { test, truthy: true, body: this.parseBody('after the condition', 'Like: loop until score >= 10 => score += 1') });
+          }
           const test = this.is('=>') ? null : this.parseExpression();
           return this.node('Loop', token, { test, body: this.parseBody('to start the loop', 'Like: loop 3 => out "hi"') });
         }
@@ -836,7 +841,11 @@ class Parser {
     const keyword = this.next();
     const first = this.expectIdent('after `each`').value;
     const second = this.accept(',') ? this.expectIdent('after the comma').value : null;
-    return this.node('For', keyword, { first, second, iterable, body: this.parseBody('after the names', `Like: scores each ${first} => out ${first}`) });
+    // `list each x where x > 2 =>` only runs the block for items that pass the check
+    const where = this.isWord('where') ? (this.next(), this.parseExpression()) : null;
+    let body = this.parseBody('after the names', `Like: scores each ${first} => out ${first}`);
+    if (where) body = [this.node('If', keyword, { test: where, consequent: body, alternate: null })];
+    return this.node('For', keyword, { first, second, iterable, body });
   }
 
   parseTry() {
@@ -946,7 +955,14 @@ class Parser {
         else if (this.is('not') && this.isWord('in', 1)) { this.next(); op = 'not in'; }
         else if (this.isWord('is')) op = this.isWord('not', 1) ? (this.next(), '!=') : '==';
         else if (this.isWord('instanceof')) op = 'instanceof';
-        else break;
+        else if (this.isWord('between')) { // `x between 1 and 10` means 1 <= x <= 10
+          this.next();
+          const low = this.parseBinary(level + 1);
+          this.expect('and', 'between the two ends', 'Like: age between 13 and 19');
+          const high = this.parseBinary(level + 1);
+          left = this.node('Between', token, { value: left, low, high });
+          continue;
+        } else break;
         this.next();
         left = this.node('Binary', token, { op, left, right: this.parseBinary(level + 1) });
       }
@@ -956,7 +972,8 @@ class Parser {
       if (opToken.value === '..') {
         // `18..` with no end is only useful as a `?` pattern: 18 or more
         const right = this.canStartValue(this.peek()) ? this.parseBinary(level + 1) : null;
-        left = this.node('Range', opToken, { op: '..', left, right });
+        const step = right && this.isWord('by') ? (this.next(), this.parseBinary(level + 1)) : null; // `1..10 by 2`
+        left = this.node('Range', opToken, { op: '..', left, right, step });
         continue;
       }
       const right = this.parseBinary(level + 1);

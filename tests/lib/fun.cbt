@@ -1,0 +1,22 @@
+import rng
+import img
+import sound
+import game
+import fake
+import cipher
+import intl
+import emitter
+import state
+r := rng.new(42)
+out rng.int(r, 1, 100), rng.int(r, 1, 100), rng.pick(r, ["a","b","c"])
+out game.tictactoe_best(["X","X","",  "O","O","",  "","",""], "X")
+out fake.name(rng.new(1)), fake.email(rng.new(1)), fake.uuid(rng.new(1))
+out len(fake.users(3, rng.new(5)))
+out cipher.caesar("Hello", 3), cipher.rot13("Hello"), cipher.vigenere("attackatdawn", "lemon"), cipher.unxor(cipher.xor("hi", "k"), "k")
+out intl.number(1234567.891, "de-DE"), intl.list(["a","b","c"]), intl.compact(1500000), intl.country_name("IN")
+out sound.chord("C4", "major"), sound.scale("A3", "minor")
+e := emitter.new()
+emitter.on(e, "hi", fx n => out "got", n)
+out emitter.emit(e, "hi", 5)
+m := state.new({green: {next: "yellow"}, yellow: {next: "red"}, red: {next: "green"}}, "green")
+out state.fire(m, "next"), state.fire(m, "next"), state.options(m)

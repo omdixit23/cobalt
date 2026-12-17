@@ -18,6 +18,9 @@ const cases = [
   ...fs.readdirSync(path.join(root, 'tests', 'errors')).filter((f) => f.endsWith('.cbt')).map((f) => ({
     name: `errors/${f}`, file: path.join(root, 'tests', 'errors', f), expected: path.join(root, 'tests', 'errors', f.replace('.cbt', '.out')),
   })),
+  ...fs.readdirSync(path.join(root, 'tests', 'lib')).filter((f) => f.endsWith('.cbt')).map((f) => ({
+    name: `lib/${f}`, file: path.join(root, 'tests', 'lib', f), expected: path.join(root, 'tests', 'lib', f.replace('.cbt', '.out')),
+  })),
   ...fs.readdirSync(path.join(root, 'tests', 'habits')).filter((f) => f.endsWith('.cbt')).map((f) => ({
     name: `habits/${f}`, file: path.join(root, 'tests', 'habits', f), expected: path.join(root, 'tests', 'habits', f.replace('.cbt', '.out')),
   })),

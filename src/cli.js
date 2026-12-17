@@ -15,7 +15,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import crypto from 'node:crypto';
 
-const VERSION = '0.6.2';
+const VERSION = '0.7.0';
 // Inside the standalone cobalt.exe, node:sea gives access to files packed into it (the installer).
 const sea = (() => { try { const s = createRequire(process.execPath)('node:sea'); return s.isSea() ? s : null; } catch { return null; } })();
 const installedBin = path.join(process.env.LOCALAPPDATA ?? '', 'Cobalt', 'bin');
@@ -26,7 +26,7 @@ const HELP = `Cobalt ${VERSION}
 
 Usage:
   cobalt                 start the interactive mode (REPL)
-  cobalt <file.cbt>      run a Cobalt program in its own window
+  cobalt <file.cbt>      run a Cobalt program (apps open in your browser)
   cobalt <file.cbt> --no-window   run it in this terminal instead
   cobalt <file.cbt> --dump-ui     print an app's page as data (for testing)
   cobalt check <files>   check files for mistakes without running them

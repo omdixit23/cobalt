@@ -1,0 +1,25 @@
+import color
+import encode
+import url
+import yaml
+import ini
+import toml
+import md
+import html
+import svg
+import term
+out color.to_hex("orange"), color.to_hsl("#2456e6"), color.lighten("#2456e6", 20), color.contrast("white", "black")
+out encode.base64("Hello, Cobalt!"), encode.unbase64("SGVsbG8="), encode.morse("sos"), encode.binary("Hi")
+u := url.parse("https://example.com:8080/a/b?x=1&y=two#top")
+out u.host, u.port, u.path, u.query.y, url.build(u)
+doc := yaml.parse("name: Cobalt\nversion: 0.7\ntags:\n  - fast\n  - simple\nauthor:\n  name: Om\n  age: 14\nitems:\n  - id: 1\n    ok: true\n  - id: 2\n    ok: false\n")
+out doc
+out yaml.dump(doc)
+out ini.parse("[db]\nhost = localhost\nport = 5432\n")
+out toml.parse("title = \"x\"\n[owner]\nname = \"Om\"\nlist = [1, 2]\n")
+out md.to_html("# Hi\n\nSome **bold** and `code` and [a link](https://x.com)\n\n- one\n- two\n")
+out html.tag("p", "a < b", {class: "x"}), html.table([[1, 2]], ["a", "b"])
+out len(svg.bar_chart([3, 5, 2], ["a", "b", "c"], "Sales")) > 100, svg.circle(10, 10, 5, {fill: "red"})
+out term.table([["Ada", 36], ["Bo", 5]], ["Name", "Age"])
+out term.spark([1, 3, 2, 8, 5]), term.progress(0.4), term.bar_chart({a: 3, bb: 6}, 10)
+out term.tree({a: {b: 1, c: [1, 2]}, d: 2})

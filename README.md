@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>A small programming language for building real apps.</b><br>
-  Every program with a <code>window</code> block opens as its own app.
+  Every program with a <code>window</code> block opens as an app in your browser.
 </p>
 
 <p align="center">
@@ -33,7 +33,7 @@ window "Counter" =>
   button "Add one", kind: "primary" => count += 1
 ```
 
-These four lines are a whole app. Run them and a window opens, and the number updates every time you click.
+These four lines are a whole app. Run them and your browser opens the app, and the number updates every time you click.
 
 <table>
   <tr>
@@ -48,7 +48,7 @@ These four lines are a whole app. Run them and a window opens, and the number up
 
 Both are real Cobalt programs in [`examples/`](examples). Run `cobalt examples/ledger.cbt` to open one.
 
-> **New in 0.6:** write JavaScript- or Python-style code, classes and modules, a standard library (files, HTTP, SQLite, crypto and more) and the `new`, `check`, `test` and `fmt` commands. See the [changelog](CHANGELOG.md).
+> **New in 0.7:** apps open in your browser, new shorthand (`loop until`, `each x where`, `1..10 by 3`, `between`) and 20+ new library modules (stats, units, graph, img, sound, yaml, game, fake and more). **New in 0.6:** write JavaScript- or Python-style code, classes and modules, a standard library (files, HTTP, SQLite, crypto and more) and the `new`, `check`, `test` and `fmt` commands. See the [changelog](CHANGELOG.md).
 
 ## Contents
 
@@ -139,7 +139,7 @@ The full guide is in **[DOCS.md](DOCS.md)**. It has short sections, and every co
 
 ## Apps
 
-Add a `window` block and your program becomes an app. The block runs again whenever a value changes, so the window always shows the current values.
+Add a `window` block and your program becomes an app. The block runs again whenever a value changes, so the page always shows the current values.
 
 - **Layout:** `row`, `column`, `grid`, `card`, `sidebar`, `nav`, `dialog`, `tabs`, `scroll`
 - **Content:** `title`, `text`, `markdown`, `image`, `table`, `chart` (bar, line, area, pie, donut), `stat`, `badge`, `progress`
@@ -170,7 +170,7 @@ Classes (`extends`, `super`, `static`), enums, modules (`import` / `export`), de
 
 ## Standard library
 
-Import a module by name: `fs`, `path`, `os`, `time`, `random`, `json`, `csv`, `regex`, `http` (requests and a web server), `db` (SQLite), `crypto` (password hashing, JWT, hashes, UUIDs), `template`, `validate`, `zip`, `log` and `cache`.
+Over 60 modules, from `math`, `stats`, `time`, `string`, `lists` and `graph` to `img` (PNG), `sound` (WAV), `svg`, `yaml`, `md`, `game` and `fake`. Full list: [DOCS.md](DOCS.md#bigger-library-07). Import a module by name: `fs`, `path`, `os`, `time`, `random`, `json`, `csv`, `regex`, `http` (requests and a web server), `db` (SQLite), `crypto` (password hashing, JWT, hashes, UUIDs), `template`, `validate`, `zip`, `log` and `cache`.
 
 ```cobalt
 import db
@@ -207,7 +207,7 @@ Run any of these with `cobalt examples/<name>.cbt`.
 
 | Command | What it does |
 |---|---|
-| `cobalt file.cbt` | run a program (apps open in their own window) |
+| `cobalt file.cbt` | run a program (apps open in your browser) |
 | `cobalt file.cbt --no-window` | run it in the terminal instead |
 | `cobalt new my-app` | make a project folder with a starter app and a test |
 | `cobalt test` | run the tests (files named `*_test.cbt`) |
@@ -226,7 +226,7 @@ src/parser.js       tokens -> syntax tree
 src/interpreter.js  runs the tree: live values, history, watchers
 src/builtins.js     built-in actions (math, text, lists, files)
 src/ui.js           window blocks -> a page description
-src/window.js       opens the app window and keeps it in sync
+src/window.js       opens the app in your browser and keeps it in sync
 src/cli.js          the cobalt command and the interactive mode
 ```
 

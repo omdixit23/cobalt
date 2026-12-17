@@ -1,11 +1,10 @@
-// Opens a Cobalt program in its own app window.
+// Opens a Cobalt program as an app in a browser tab.
 // The program runs on the main thread; a small local web server runs on a helper thread so the
-// window keeps working even while the program is busy or waiting for input().
+// page keeps working even while the program is busy or waiting for input().
 import { Worker } from 'node:worker_threads';
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { clientHtml } from './client.js';
 
@@ -65,12 +64,11 @@ export function openWindow(session, { logoSvg = '' } = {}) {
     get url() { return url; },
     push,
     pushSoon,
-    // Opens the window once, sized for the app (or a console size for plain programs).
+    // Opens the app once, in a browser tab.
     launch() {
       if (launched || !url) return;
       launched = true;
-      const look = session.app?.look ?? { width: 760, height: 520 };
-      if (!launchBrowser(url, look.width, look.height)) {
+      if (!launchBrowser(url)) {
         process.stderr.write(`Open this address to see your program: ${url}\n`);
       }
     },
@@ -97,61 +95,17 @@ function realFolder(folder) {
   try { return fs.realpathSync(folder); } catch { return path.resolve(folder); }
 }
 
-// Finds a Chromium-based browser (Edge, Chrome, Brave...) that can open a page as a plain app window.
-function findBrowser() {
-  if (process.env.COBALT_BROWSER) return fs.existsSync(process.env.COBALT_BROWSER) ? process.env.COBALT_BROWSER : null;
-  const local = process.env.LOCALAPPDATA ?? '';
-  const programs = [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], local].filter(Boolean);
-  const candidates = process.platform === 'win32'
-    ? programs.flatMap((base) => [
-      path.join(base, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
-      path.join(base, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-      path.join(base, 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe'),
-      path.join(base, 'Vivaldi', 'Application', 'vivaldi.exe'),
-      path.join(base, 'Chromium', 'Application', 'chrome.exe'),
-    ])
-    : process.platform === 'darwin'
-      ? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge', '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser']
-      : ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/microsoft-edge', '/usr/bin/brave-browser'];
-  return candidates.find((file) => fs.existsSync(file)) ?? null;
-}
-
-// Brave shows an analytics banner on a new profile; mark it seen (and analytics off) in Cobalt's own profile only.
-function quietBrave(profile) {
-  const file = path.join(profile, 'Local State');
+// Opens the app as a normal tab in the person's own default browser.
+// COBALT_BROWSER picks a browser program instead; if it doesn't exist, the address is printed.
+function launchBrowser(url) {
+  const custom = process.env.COBALT_BROWSER;
+  if (custom && !fs.existsSync(custom)) return false;
+  const [command, args] = custom ? [custom, [url]]
+    : process.platform === 'win32' ? ['rundll32', ['url.dll,FileProtocolHandler', url]]
+      : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
   try {
-    const state = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
-    const p3a = ((state.brave ??= {}).p3a ??= {});
-    if (p3a.notice_acknowledged && p3a.enabled === false) return;
-    Object.assign(p3a, { enabled: false, notice_acknowledged: true });
-    (state.brave.stats ??= {}).reporting_enabled = false;
-    fs.mkdirSync(profile, { recursive: true });
-    fs.writeFileSync(file, JSON.stringify(state));
-  } catch { /* banner is harmless; never block the window over it */ }
-}
-
-function launchBrowser(url, width, height) {
-  const browser = findBrowser();
-  // No Chrome, Edge or Brave on a Mac: open the app in the default browser (Safari) as a normal tab.
-  if (!browser && process.platform === 'darwin' && !process.env.COBALT_BROWSER) {
-    try {
-      const child = spawn('open', [url], { detached: true, stdio: 'ignore' });
-      child.on('error', () => process.stderr.write(`Couldn't open the window. Open this address instead: ${url}
-`));
-      child.unref();
-      return true;
-    } catch { return false; }
-  }
-  if (!browser) return false;
-  const profile = path.join(os.homedir(), '.cobalt', 'window');
-  if (/brave/i.test(browser)) quietBrave(profile);
-  const args = [
-    `--app=${url}`, `--user-data-dir=${profile}`, `--window-size=${Math.round(width)},${Math.round(height)}`,
-    '--no-first-run', '--no-default-browser-check', '--disable-features=Translate', '--disable-sync',
-  ];
-  try {
-    const child = spawn(browser, args, { detached: true, stdio: 'ignore' });
-    child.on('error', () => process.stderr.write(`Couldn't open the window. Open this address instead: ${url}\n`));
+    const child = spawn(command, args, { detached: true, stdio: 'ignore' });
+    child.on('error', () => process.stderr.write(`Couldn't open the browser. Open this address instead: ${url}\n`));
     child.unref();
     return true;
   } catch {
