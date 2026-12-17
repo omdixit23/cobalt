@@ -24,7 +24,7 @@
 
 ---
 
-Cobalt has its own small syntax, with **five symbols** to learn. It comes with app windows, layouts, charts, animations, dialogs, tabs, games and saved data built in. It also has a few superpowers: **live values**, **time travel**, **pipes**, **match** and **watchers**.
+Cobalt has its own small syntax, with **five symbols** to learn. It comes with apps that open in your browser, layouts, charts, animations, dialogs, tabs, games and saved data built in. It also has a few superpowers: **live values**, **time travel**, **pipes**, **match** and **watchers**.
 
 ```cobalt
 count := 0
@@ -48,7 +48,7 @@ These four lines are a whole app. Run them and your browser opens the app, and t
 
 Both are real Cobalt programs in [`examples/`](examples). Run `cobalt examples/ledger.cbt` to open one.
 
-> **New in 0.7:** apps open in your browser, new shorthand (`loop until`, `each x where`, `1..10 by 3`, `between`) and 20+ new library modules (stats, units, graph, img, sound, yaml, game, fake and more). **New in 0.6:** write JavaScript- or Python-style code, classes and modules, a standard library (files, HTTP, SQLite, crypto and more) and the `new`, `check`, `test` and `fmt` commands. See the [changelog](CHANGELOG.md).
+> **New in 0.7:** apps open in your browser, new shorthand (`loop until`, `each x where`, `1..10 by 3`, `between`) and 30+ new library modules. See the [changelog](CHANGELOG.md).
 
 ## Contents
 
@@ -170,7 +170,19 @@ Classes (`extends`, `super`, `static`), enums, modules (`import` / `export`), de
 
 ## Standard library
 
-Over 60 modules, from `math`, `stats`, `time`, `string`, `lists` and `graph` to `img` (PNG), `sound` (WAV), `svg`, `yaml`, `md`, `game` and `fake`. Full list: [DOCS.md](DOCS.md#bigger-library-07). Import a module by name: `fs`, `path`, `os`, `time`, `random`, `json`, `csv`, `regex`, `http` (requests and a web server), `db` (SQLite), `crypto` (password hashing, JWT, hashes, UUIDs), `template`, `validate`, `zip`, `log` and `cache`.
+Nearly 60 modules and about 600 actions, built in. Nothing to install: `import stats` and go.
+
+| Area | Modules |
+|---|---|
+| Numbers | `math`, `stats`, `units`, `money`, `matrix`, `vec`, `geometry`, `calc`, `bits` |
+| Text and time | `string`, `time`, `intl`, `regex`, `template`, `cipher`, `encode` |
+| Data | `lists`, `sets`, `graph`, `grid`, `heap`, `trie`, `algo`, `diff`, `semver` |
+| Files and formats | `fs`, `path`, `json`, `csv`, `yaml`, `ini`, `toml`, `md`, `html`, `url`, `zip` |
+| Make things | `img` (PNG), `sound` (WAV), `svg` (charts), `color`, `term` |
+| Fun | `game`, `rng`, `fake`, `emitter`, `state`, `random` |
+| Servers | `http` (requests and a web server), `db` (SQLite), `crypto`, `validate`, `cache`, `log`, `os` |
+
+Every action is listed in [DOCS.md](DOCS.md#standard-library).
 
 ```cobalt
 import db
@@ -225,6 +237,8 @@ src/lexer.js        text -> tokens (with indentation)
 src/parser.js       tokens -> syntax tree
 src/interpreter.js  runs the tree: live values, history, watchers
 src/builtins.js     built-in actions (math, text, lists, files)
+src/stdlib.js       modules: files, http, db, crypto...
+src/lib/            the big library: numbers, data, formats, fun
 src/ui.js           window blocks -> a page description
 src/window.js       opens the app in your browser and keeps it in sync
 src/cli.js          the cobalt command and the interactive mode
