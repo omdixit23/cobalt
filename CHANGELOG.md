@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0
+
+- Apps now open in your normal browser (a new tab). No separate app window any more. `COBALT_BROWSER` picks another browser.
+- New shorthand: `loop until`, `each x where`, `1..10 by 3`, `x between a and b`.
+- A much bigger standard library, 30+ new modules: `stats`, `units`, `money`, `matrix`, `geometry`, `calc`, `string`, `lists`, `sets`, `graph`, `grid`, `heap`, `trie`, `algo`, `diff`, `semver`, `color`, `encode`, `url`, `yaml`, `ini`, `toml`, `md`, `html`, `svg`, `term`, `img` (PNG), `sound` (WAV), `rng`, `game`, `fake`, `cipher`, `intl`, `emitter`, `state`. `math` and `time` have many more actions.
+- Library mistakes (huge numbers, bad input) give a plain Cobalt error, never a JavaScript crash. Markdown and HTML output blocks unsafe links.
+- 4 new library test files.
+
 ## 0.6.2
 
 - Fixed: the Study Hub example (and any `(? a == b => x | _ => y)` inside brackets) stopped with "Expected `=>` after the check". `b => x` was read as a JavaScript arrow action.
